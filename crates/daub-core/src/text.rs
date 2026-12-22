@@ -1,0 +1,184 @@
+use crate::canvas::{Canvas, Rect};
+use crate::color::Rgba;
+use fontdb::{Database, Family, Query, Stretch, Style, Weight};
+use fontdue::{Font, FontSettings};
+use std::collections::HashMap;
+use std::sync::Arc;
+
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct TextStyle {
+    pub family: String,
+    pub size: f32,
+    pub bold: bool,
+    pub italic: bool,
+}
+
+impl Default for TextStyle {
+    fn default() -> Self {
+        TextStyle { family: "sans-serif".into(), size: 24.0, bold: false, italic: false }
+    }
+}
+
+#[derive(Default)]
+pub struct FontBook {
+    db: Option<Database>,
+    cache: HashMap<(String, bool, bool), Option<Arc<Font>>>,
+    extra: Vec<std::path::PathBuf>,
+}
+
+impl FontBook {
+    pub fn new() -> Self {
+        FontBook::default()
+    }
+
+    pub fn add_font_file(&mut self, p: std::path::PathBuf) {
+        self.extra.push(p);
+        self.db = None;
+        self.cache.clear();
+    }
+
+    fn db(&mut self) -> &Database {
+        if self.db.is_none() {
+            let mut db = Database::new();
+            db.load_system_fonts();
+            for p in &self.extra {
+                let _ = db.load_font_file(p);
+            }
+            if cfg!(target_os = "macos") {
+                db.set_sans_serif_family("Helvetica");
+                db.set_serif_family("Times");
+                db.set_monospace_family("Menlo");
+            }
+            self.db = Some(db);
+        }
+        self.db.as_ref().unwrap()
+    }
+
+    pub fn families(&mut self) -> Vec<String> {
+        let mut v: Vec<String> = self.db().faces().filter_map(|f| f.families.first().map(|x| x.0.clone())).filter(|n| !n.starts_with('.')).collect();
+        v.sort_by_key(|s| s.to_lowercase());
+        v.dedup();
+        v
+    }
+
+    pub fn font(&mut self, family: &str, bold: bool, italic: bool) -> Option<Arc<Font>> {
+        let key = (family.to_lowercase(), bold, italic);
+        if let Some(f) = self.cache.get(&key) {
+            return f.clone();
+        }
+        let db = self.db();
+        let fam = match key.0.as_str() {
+            "" | "sans" | "sans-serif" | "sans serif" | "default" => Family::SansSerif,
+            "serif" => Family::Serif,
+            "mono" | "monospace" => Family::Monospace,
+            "cursive" => Family::Cursive,
+            "fantasy" => Family::Fantasy,
+            _ => Family::Name(family),
+        };
+        let fams = [fam, Family::SansSerif];
+        let q = Query {
+            families: &fams,
+            weight: if bold { Weight::BOLD } else { Weight::NORMAL },
+            stretch: Stretch::Normal,
+            style: if italic { Style::Italic } else { Style::Normal },
+        };
+        let font = db.query(&q).or_else(|| db.faces().next().map(|f| f.id)).and_then(|id| {
+            db.with_face_data(id, |data, index| Font::from_bytes(data, FontSettings { collection_index: index, ..Default::default() }).ok()).flatten()
+        });
+        let font = font.map(Arc::new);
+        self.cache.insert(key, font.clone());
+        font
+    }
+}
+
+struct Placed {
+    ch: char,
+    x: f32,
+    line: usize,
+}
+
+pub struct Layout {
+    glyphs: Vec<Placed>,
+    pub width: i32,
+    pub height: i32,
+    line_h: f32,
+    ascent: f32,
+}
+
+pub fn layout(font: &Font, text: &str, size: f32, wrap: Option<i32>) -> Layout {
+    let lm = font.horizontal_line_metrics(size);
+    let (ascent, line_h) = match lm {
+        Some(m) => (m.ascent, m.new_line_size.max(size)),
+        None => (size * 0.8, size * 1.2),
+    };
+    let adv = |c: char| font.metrics(c, size).advance_width;
+    let mut glyphs = Vec::new();
+    let mut line = 0usize;
+    let mut maxw = 0f32;
+    for (li, raw) in text.split('\n').enumerate() {
+        if li > 0 {
+            line += 1;
+        }
+        let mut x = 0f32;
+        let mut prev: Option<char> = None;
+        let words: Vec<&str> = raw.split_inclusive(' ').collect();
+        for word in words {
+            if let Some(wl) = wrap {
+                let ww: f32 = word.trim_end().chars().map(adv).sum();
+                if x > 0.0 && x + ww > wl as f32 {
+                    line += 1;
+                    x = 0.0;
+                    prev = None;
+                }
+            }
+            for ch in word.chars() {
+                if ch == '\r' {
+                    continue;
+                }
+                if let Some(p) = prev {
+                    x += font.horizontal_kern(p, ch, size).unwrap_or(0.0);
+                }
+                glyphs.push(Placed { ch, x, line });
+                x += adv(ch);
+                prev = Some(ch);
+                maxw = maxw.max(x);
+            }
+        }
+    }
+    let lines = line + 1;
+    Layout { glyphs, width: maxw.ceil() as i32, height: (lines as f32 * line_h).ceil() as i32, line_h, ascent }
+}
+
+pub fn draw_text(cv: &mut Canvas, font: &Font, x: i32, y: i32, text: &str, size: f32, fg: Rgba, bg: Option<Rgba>, wrap: Option<i32>, min_box: Option<Rect>) -> Rect {
+    let lay = layout(font, text, size, wrap);
+    let mut bx = Rect::xywh(x, y, lay.width.max(1), lay.height.max(1));
+    if let Some(m) = min_box {
+        bx = bx.union(&m);
+    }
+    if let Some(b) = bg {
+        cv.fill_rect(bx, b);
+    }
+    for g in &lay.glyphs {
+        if g.ch.is_whitespace() {
+            continue;
+        }
+        let (m, bitmap) = font.rasterize(g.ch, size);
+        if m.width == 0 || m.height == 0 {
+            continue;
+        }
+        let baseline = y as f32 + lay.ascent + g.line as f32 * lay.line_h;
+        let gx = (x as f32 + g.x).round() as i32 + m.xmin;
+        let gy = baseline.round() as i32 - m.height as i32 - m.ymin;
+        for row in 0..m.height {
+            for col in 0..m.width {
+                let cov = bitmap[row * m.width + col];
+                if cov > 0 {
+                    cv.blend_raw(gx + col as i32, gy + row as i32, fg, cov);
+                }
+            }
+        }
+        cv.mark(Rect::xywh(gx, gy, m.width as i32, m.height as i32));
+    }
+    cv.mark(bx);
+    bx
+}
