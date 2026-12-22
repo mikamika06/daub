@@ -191,10 +191,11 @@ A font is used only if it has glyphs for `A`, `a` and `0`. The requested family
 comes first (for `sans-serif`, `serif` and `monospace`, the family that
 fontconfig names, or Helvetica, Times and Menlo on macOS); then a fixed list of
 common families (Helvetica, Arial, DejaVu Sans, Liberation Sans, Noto Sans and
-so on); then the fonts built into the binary. The check matters on Linux:
-fontconfig's aliases can point `sans-serif` at a font that is not installed or
-has no Latin letters, and the first CI run drew no text at all on an Ubuntu
-runner for that reason. The built-in fonts are Ubuntu Light for sans and serif
+so on); then the fonts built into the binary. The check matters on Linux, where
+fontdb takes the `sans-serif` family from fontconfig's aliases, which can name
+a font that is not installed or has no Latin letters. On the first CI run an
+Ubuntu runner drew no text at all: the old code fell back to whichever face it
+found first and never checked that the face had Latin letters. The built-in fonts are Ubuntu Light for sans and serif
 and Hack for monospace, taken from `epaint_default_fonts`, the crate through
 which egui already embeds them for its own interface, so text works on a Linux
 system with no fonts installed. A test draws text with system fonts turned off.
@@ -355,7 +356,9 @@ another program.
   error results, a headless script that saves a PNG, and the agent folder over
   MCP (`--root`, the `~/Pictures/Daub` default with a temporary home folder,
   and scripts with and without `--root`).
-- The same 46 tests pass on macOS (arm64) and on Ubuntu 24.04 (x86-64).
+- The same 47 tests pass on macOS (arm64), on Ubuntu 24.04 (x86-64) and on
+  the Ubuntu CI runner; the Windows CI runner runs 43, without the four
+  symbolic-link tests.
 - CI (`ci.yml`) builds and tests on Ubuntu and Windows on every push, and on
   macOS when the repository is public. On Ubuntu it also runs
   `demo/scene.json` in a real window under Xvfb, checks that the picture saved
