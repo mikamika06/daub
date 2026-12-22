@@ -42,6 +42,10 @@ pub fn apply_style(ctx: &egui::Context) {
     v.widgets.open.fg_stroke = Stroke::new(1.0, HI);
     v.override_text_color = None;
     ctx.set_theme(egui::ThemePreference::Light);
+    ctx.options_mut(|o| o.zoom_with_keyboard = false);
+    if let Some(z) = std::env::var("DAUB_UI_SCALE").ok().and_then(|v| v.parse::<f32>().ok()) {
+        ctx.set_zoom_factor(z);
+    }
     ctx.all_styles_mut(|s| {
         s.visuals = v.clone();
         s.spacing.item_spacing = vec2(6.0, 3.0);

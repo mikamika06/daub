@@ -2,3 +2,4 @@
 /demo/frames
 *.profraw
 .DS_Store
+/box-out

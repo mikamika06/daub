@@ -127,6 +127,19 @@ fn parse() -> Result<Args, String> {
     Ok(a)
 }
 
+#[cfg(target_os = "macos")]
+fn menu_hook() -> Option<eframe::EventLoopBuilderHook> {
+    Some(Box::new(|b| {
+        use winit::platform::macos::EventLoopBuilderExtMacOS;
+        b.with_default_menu(false);
+    }))
+}
+
+#[cfg(not(target_os = "macos"))]
+fn menu_hook() -> Option<eframe::EventLoopBuilderHook> {
+    None
+}
+
 fn run_window(launch: Launch) -> Result<(), String> {
     let (w, h) = launch.size.unwrap_or((780.0, 640.0));
     let icon = icons::app_icon(64);
@@ -137,7 +150,7 @@ fn run_window(launch: Launch) -> Result<(), String> {
         .with_min_inner_size([360.0, 300.0])
         .with_resizable(launch.record.is_none())
         .with_icon(eframe::egui::IconData { rgba: icon.bytes().to_vec(), width: 64, height: 64 });
-    let options = eframe::NativeOptions { viewport, renderer: eframe::Renderer::Glow, centered: true, ..Default::default() };
+    let options = eframe::NativeOptions { viewport, renderer: eframe::Renderer::Glow, centered: true, event_loop_builder: menu_hook(), ..Default::default() };
     let slot = launch.ctx_slot.clone();
     eframe::run_native(
         "Daub",

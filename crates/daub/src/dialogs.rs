@@ -149,6 +149,11 @@ impl PaintApp {
         let modal = egui::Modal::new(egui::Id::unique("daub-dialog")).frame(egui::Frame::NONE.fill(FACE).stroke(Stroke::new(1.0, DARK)).inner_margin(egui::Margin { left: 0, right: 0, top: 0, bottom: 10 }));
         modal.show(ctx, |ui| {
             ui.set_min_width(280.0);
+            ui.set_max_width(match &d {
+                Dialog::Agent => 600.0,
+                Dialog::EditColors { .. } => 470.0,
+                _ => 340.0,
+            });
             let title = match &d {
                 Dialog::Attributes { .. } => "Attributes",
                 Dialog::FlipRotate { .. } => "Flip and Rotate",

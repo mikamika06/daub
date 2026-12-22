@@ -76,7 +76,9 @@ pub fn c32(c: Rgba) -> Color32 {
 }
 
 pub fn fill(p: &egui::Painter, r: Rect, c: Color32) {
-    p.rect_filled(r, 0.0, c);
+    let mut m = egui::Mesh::default();
+    m.add_colored_rect(r, c);
+    p.add(egui::Shape::mesh(m));
 }
 
 pub fn bevel(p: &egui::Painter, r: Rect, raised: bool) {
