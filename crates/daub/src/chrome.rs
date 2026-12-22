@@ -80,6 +80,10 @@ fn check(ui: &mut egui::Ui, label: &str, on: bool, sc: Option<KeyboardShortcut>)
 
 const CMD: Modifiers = Modifiers::COMMAND;
 
+fn toggle(text: egui::RichText, on: bool) -> egui::Button<'static> {
+    egui::Button::new(text.color(DARK)).fill(if on { crate::app::LIGHT } else { FACE }).stroke(Stroke::new(1.0, if on { DARK } else { SHADOW })).min_size(vec2(24.0, 22.0))
+}
+
 fn k(m: Modifiers, key: Key) -> Option<KeyboardShortcut> {
     Some(KeyboardShortcut::new(m, key))
 }
@@ -496,11 +500,11 @@ impl PaintApp {
                 self.ed.opts.text.size = size;
                 changed = true;
             }
-            if ui.selectable_label(self.ed.opts.text.bold, egui::RichText::new(" B ").strong()).clicked() {
+            if ui.add(toggle(egui::RichText::new("B").strong(), self.ed.opts.text.bold)).clicked() {
                 self.ed.opts.text.bold = !self.ed.opts.text.bold;
                 changed = true;
             }
-            if ui.selectable_label(self.ed.opts.text.italic, egui::RichText::new(" I ").italics()).clicked() {
+            if ui.add(toggle(egui::RichText::new("I").italics(), self.ed.opts.text.italic)).clicked() {
                 self.ed.opts.text.italic = !self.ed.opts.text.italic;
                 changed = true;
             }

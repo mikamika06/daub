@@ -314,6 +314,27 @@ impl Action {
         serde_json::to_value(self).ok().and_then(|v| v.get("tool").and_then(|t| t.as_str()).map(String::from)).unwrap_or_default()
     }
 
+    pub fn end_point(&self) -> Option<Pt> {
+        let r = |v: f64| v.round() as i32;
+        match self {
+            Action::DrawLine { x1, y1, .. } | Action::DrawCurve { x1, y1, .. } => Some((r(*x1), r(*y1))),
+            Action::DrawPolyline { points, .. } | Action::DrawPolygon { points, .. } | Action::Erase { points, .. } => points.last().map(|p| p.pt()),
+            Action::DrawRect { x, y, w, h, .. } => Some((r(x + w), r(y + h))),
+            Action::DrawEllipse { x, y, w, h, cx, cy, rx, ry, .. } => match (x, y, w, h, cx, cy) {
+                (Some(x), Some(y), Some(w), Some(h), _, _) => Some((r(x + w), r(y + h))),
+                (_, _, _, _, Some(cx), Some(cy)) => {
+                    let rx = rx.or(*ry).unwrap_or(0.0);
+                    let ry = ry.or(Some(rx)).unwrap_or(0.0);
+                    Some((r(cx + rx * 0.7), r(cy + ry * 0.7)))
+                }
+                _ => None,
+            },
+            Action::Fill { x, y, .. } | Action::Airbrush { x, y, .. } => Some((r(*x), r(*y))),
+            Action::Text { x, y, .. } => Some((r(*x), r(*y))),
+            _ => None,
+        }
+    }
+
     pub fn is_drawing(&self) -> bool {
         matches!(
             self,

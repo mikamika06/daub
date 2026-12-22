@@ -120,17 +120,18 @@ enum Handle {
 }
 
 struct Recorder {
-    tx: Option<Sender<Arc<ColorImage>>>,
+    tx: Option<Sender<Option<Arc<ColorImage>>>>,
     join: Option<std::thread::JoinHandle<()>>,
     fps: u32,
 }
 
 impl Recorder {
     fn start(path: PathBuf, fps: u32) -> Recorder {
-        let (tx, rx) = std::sync::mpsc::channel::<Arc<ColorImage>>();
+        let (tx, rx) = std::sync::mpsc::channel::<Option<Arc<ColorImage>>>();
         let join = std::thread::spawn(move || {
             let mut child: Option<(std::process::Child, [usize; 2])> = None;
             for img in rx {
+                let Some(img) = img else { break };
                 let size = img.resolution();
                 if child.is_none() {
                     let spawned = std::process::Command::new("ffmpeg")
@@ -163,7 +164,9 @@ impl Recorder {
     }
 
     fn finish(&mut self) {
-        self.tx.take();
+        if let Some(tx) = self.tx.take() {
+            let _ = tx.send(None);
+        }
         if let Some(j) = self.join.take() {
             let _ = j.join();
         }
@@ -404,16 +407,11 @@ impl PaintApp {
             Ok(_) => format!("{who}: {}", describe(a)),
             Err(e) => format!("{who}: {} failed: {e}", a.name()),
         };
-        let p = match a {
-            Action::Fill { x, y, .. } | Action::Airbrush { x, y, .. } => Some((x.round() as i32, y.round() as i32)),
-            _ => None,
-        };
-        if let Some(p) = p {
-            self.agent = Some((p, now));
-        } else if let Some((p, _)) = self.agent {
-            if a.is_drawing() {
-                self.agent = Some((p, now));
-            }
+        let animated = self.speed > 0.0 && a.is_drawing() && !matches!(a, Action::Fill { .. } | Action::Airbrush { .. });
+        match (animated, a.end_point(), self.agent) {
+            (false, Some(p), _) => self.agent = Some((p, now)),
+            (_, _, Some((p, _))) if a.is_drawing() => self.agent = Some((p, now)),
+            _ => {}
         }
     }
 
@@ -1075,7 +1073,7 @@ impl eframe::App for PaintApp {
         if let Some(r) = &self.recorder {
             if let Some(tx) = r.tx.clone() {
                 ctx.send_viewport_cmd(egui::ViewportCommand::Screenshot(egui::ScreenshotCallback::new(move |img| {
-                    let _ = tx.send(img);
+                    let _ = tx.send(Some(img));
                 })));
                 ctx.request_repaint();
             }
