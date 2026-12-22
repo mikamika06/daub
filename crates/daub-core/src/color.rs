@@ -90,7 +90,8 @@ const NAMED: &[(&str, Rgba)] = &[
 pub fn parse_color(s: &str) -> Option<Rgba> {
     let t = s.trim().to_ascii_lowercase();
     let t = t.as_str();
-    if let Some(inner) = t.strip_prefix("rgb(").and_then(|r| r.strip_suffix(')')) {
+    let inner = t.strip_prefix("rgb(").and_then(|r| r.strip_suffix(')')).or_else(|| t.contains(',').then_some(t));
+    if let Some(inner) = inner {
         let parts: Vec<&str> = inner.split(',').map(|p| p.trim()).collect();
         if parts.len() != 3 {
             return None;

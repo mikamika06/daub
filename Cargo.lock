@@ -378,6 +378,7 @@ dependencies = [
  "base64",
  "daub-core",
  "eframe",
+ "image",
  "rfd",
  "serde_json",
 ]
