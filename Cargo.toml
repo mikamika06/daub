@@ -6,7 +6,8 @@ members = ["crates/daub-core", "crates/daub"]
 version = "0.1.0"
 edition = "2024"
 license = "MIT"
-
+rust-version = "1.95"
+repository = "https://github.com/mikamika06/daub"
 
 [profile.dev]
 debug = 0

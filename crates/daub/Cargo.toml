@@ -3,7 +3,9 @@ name = "daub"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "Classic Paint, native on macOS and Linux, with a built-in MCP server so an AI agent can draw in it."
+rust-version.workspace = true
+repository.workspace = true
+description = "Classic Paint, native on macOS, Linux and Windows, with a built-in MCP server so an AI agent can draw in it."
 
 [[bin]]
 name = "daub"

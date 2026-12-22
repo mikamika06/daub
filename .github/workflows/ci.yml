@@ -1,0 +1,75 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  test:
+    name: test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - name: Linux packages for the text tests and the window test
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends fonts-dejavu-core xvfb xauth libgl1-mesa-dri libegl1 libglx-mesa0 libxkbcommon-x11-0 libxcursor1 libxi6 libxrandr2
+
+      - name: Rust toolchain from rust-toolchain.toml
+        run: rustup toolchain install "$(sed -n 's/^channel = "\(.*\)"/\1/p' rust-toolchain.toml)" --profile minimal
+
+      - uses: Swatinem/rust-cache@v2.9.3
+
+      - name: Build
+        run: cargo build --locked --all-targets
+
+      - name: Test
+        run: cargo test --locked
+
+      - name: Window test under Xvfb
+        if: runner.os == 'Linux'
+        run: |
+          out="$RUNNER_TEMP/daub"
+          mkdir -p "$out"
+          target/debug/daub script demo/scene.json --headless --out "$out/headless.png"
+          timeout 300 xvfb-run -a -s "-screen 0 1280x1024x24" target/debug/daub script demo/scene.json --instant --size 800x560 --out "$out/window.png" --screenshot "$out/screen.png" --exit
+          cmp "$out/headless.png" "$out/window.png"
+          test "$(wc -c < "$out/screen.png")" -gt 20000
+
+      - name: Window test on Windows
+        if: runner.os == 'Windows'
+        run: echo "Skipped. The Windows runner has no OpenGL 2 driver, which the Daub window needs. The tests above run the same drawing code through MCP and scripts without a window."
+
+  macos:
+    if: ${{ !github.event.repository.private }}
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - name: Rust toolchain from rust-toolchain.toml
+        run: rustup toolchain install "$(sed -n 's/^channel = "\(.*\)"/\1/p' rust-toolchain.toml)" --profile minimal
+
+      - uses: Swatinem/rust-cache@v2.9.3
+
+      - name: Build
+        run: cargo build --locked --all-targets
+
+      - name: Test
+        run: cargo test --locked

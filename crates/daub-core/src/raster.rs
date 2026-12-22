@@ -374,10 +374,13 @@ fn ring_rows(outer: &[Row], inner: &[Row]) -> Vec<Row> {
 }
 
 pub fn render_shape(cv: &mut Canvas, kind: ShapeKind, r: Rect, stroke: Option<(Rgba, i32)>, fill: Option<Rgba>) {
+    render_shape_corner(cv, kind, r, ROUND_CORNER, stroke, fill);
+}
+
+pub fn render_shape_corner(cv: &mut Canvas, kind: ShapeKind, r: Rect, corner: i32, stroke: Option<(Rgba, i32)>, fill: Option<Rgba>) {
     if r.is_empty() {
         return;
     }
-    let corner = ROUND_CORNER;
     if let Some(fc) = fill {
         let rows = shape_rows(kind, r, corner);
         paint_rows(cv, &rows, fc);

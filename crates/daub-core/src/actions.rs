@@ -927,12 +927,7 @@ fn nearest_brush(shape: BrushShape, size: i32) -> usize {
 }
 
 fn expand(p: &str) -> PathBuf {
-    if let Some(rest) = p.strip_prefix("~/") {
-        if let Some(h) = std::env::var_os("HOME") {
-            return PathBuf::from(h).join(rest);
-        }
-    }
-    PathBuf::from(p)
+    crate::sandbox::expand_home(p.trim())
 }
 
 fn draw_grid(img: &mut Canvas, step: i32, scale: i32, ox: i32, oy: i32) {

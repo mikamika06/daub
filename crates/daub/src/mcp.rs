@@ -1,7 +1,7 @@
 use base64::Engine;
-use daub_core::{Action, Reply, parse_action};
+use daub_core::{Action, Reply, Root, parse_action};
 use serde_json::{Value, json};
-use std::io::{BufRead, BufReader, Write};
+use std::io::{BufRead, Write};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -10,10 +10,33 @@ pub trait Exec: Send + Sync {
     fn connected(&self, _client: &str) {}
 }
 
+pub struct Confined {
+    pub inner: Arc<dyn Exec>,
+    pub root: Root,
+}
+
+impl Exec for Confined {
+    fn exec(&self, a: Action) -> Result<Reply, String> {
+        let state = matches!(a, Action::GetState { .. });
+        let mut r = self.inner.exec(self.root.confine(a)?)?;
+        if state {
+            if let Ok(mut v) = serde_json::from_str::<Value>(&r.text) {
+                v["picture_folder"] = Value::String(self.root.dir().display().to_string());
+                r.text = serde_json::to_string_pretty(&v).unwrap_or(r.text);
+            }
+        }
+        Ok(r)
+    }
+
+    fn connected(&self, client: &str) {
+        self.inner.connected(client)
+    }
+}
+
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 const PROTOCOLS: [&str; 4] = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 
-const INSTRUCTIONS: &str = "Daub is a classic Paint program. The canvas is a grid of pixels: (0,0) is the top-left corner, x grows to the right and y grows down. Every call draws at once and shows live in the open window, so a person can watch you draw. Colours are '#rrggbb', 'rgb(r,g,b)', names such as 'red' or 'sky blue', or a palette index '0'-'27'. Shapes take an outline colour (color) and an optional fill colour (fill). Look at your work with get_canvas_png every few strokes; pass grid (for example 50) to see coordinates, and scale for small canvases. undo takes back the last steps.";
+const INSTRUCTIONS: &str = "Daub is a classic Paint program. The canvas is a grid of pixels: (0,0) is the top-left corner, x grows to the right and y grows down. Every call draws at once and shows live in the open window, so a person can watch you draw. Colours are '#rrggbb', 'rgb(r,g,b)', names such as 'red' or 'sky blue', or a palette index '0'-'27'. Shapes take an outline colour (color) and an optional fill colour (fill). Look at your work with get_canvas_png every few strokes; pass grid (for example 50) to see coordinates, and scale for small canvases. undo takes back the last steps. save and open work only inside Daub's picture folder, which get_state reports; give them a plain file name such as 'cat.png'.";
 
 fn color_prop(desc: &str) -> Value {
     json!({"type": "string", "description": desc})
@@ -118,8 +141,8 @@ pub fn tools() -> Value {
         }), &["op"]),
         tool("undo", "Undo the last steps.", json!({"steps": int("how many (default 1)")}), &[]),
         tool("redo", "Redo undone steps.", json!({"steps": int("how many (default 1)")}), &[]),
-        tool("save", "Save the picture. The extension picks the format: .png, .jpg, .bmp or .gif.", json!({"path": {"type": "string"}}), &["path"]),
-        tool("open", "Open a PNG, JPEG, BMP or GIF file as the picture.", json!({"path": {"type": "string"}}), &["path"]),
+        tool("save", "Save the picture. The extension picks the format: .png, .jpg, .bmp or .gif. Files live in Daub's picture folder for agents (get_state shows it); a plain name such as 'cat.png' is saved there, and paths outside it are refused.", json!({"path": {"type": "string", "description": "file name or path inside the picture folder"}}), &["path"]),
+        tool("open", "Open a PNG, JPEG, BMP or GIF file from Daub's picture folder for agents as the picture.", json!({"path": {"type": "string", "description": "file name or path inside the picture folder"}}), &["path"]),
         tool("get_canvas_png", "Look at the picture: returns it as a PNG image. Optionally crop to a region, enlarge small pictures with scale, and overlay grid lines every N pixels to read coordinates.", json!({
             "x": int("region left"), "y": int("region top"), "w": int("region width"), "h": int("region height"),
             "scale": int("integer zoom 1-16 (default 1)"), "grid": int("draw grid lines every N canvas pixels (N >= 4)")
@@ -216,7 +239,19 @@ pub fn default_socket() -> PathBuf {
     std::env::temp_dir().join("daub.sock")
 }
 
+#[cfg(not(unix))]
+pub fn listen(_path: &Path, _exec: Arc<dyn Exec>) -> std::io::Result<()> {
+    Err(std::io::Error::new(std::io::ErrorKind::Unsupported, "--listen needs Unix sockets, which this build lacks; use daub --mcp, which opens a window too"))
+}
+
+#[cfg(not(unix))]
+pub fn bridge(_path: &Path) -> std::io::Result<()> {
+    Err(std::io::Error::new(std::io::ErrorKind::Unsupported, "--connect needs Unix sockets, which this build lacks; use daub --mcp, which opens a window too"))
+}
+
+#[cfg(unix)]
 pub fn listen(path: &Path, exec: Arc<dyn Exec>) -> std::io::Result<()> {
+    use std::io::BufReader;
     use std::os::unix::fs::PermissionsExt;
     use std::os::unix::net::{UnixListener, UnixStream};
     if path.exists() {
@@ -240,6 +275,7 @@ pub fn listen(path: &Path, exec: Arc<dyn Exec>) -> std::io::Result<()> {
     Ok(())
 }
 
+#[cfg(unix)]
 pub fn bridge(path: &Path) -> std::io::Result<()> {
     use std::os::unix::net::UnixStream;
     let s = UnixStream::connect(path).map_err(|e| std::io::Error::new(e.kind(), format!("no Daub window listens on {}: {e}. Start one with `daub --listen`.", path.display())))?;

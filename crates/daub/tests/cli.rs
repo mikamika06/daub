@@ -15,7 +15,16 @@ struct Client {
 
 impl Client {
     fn start(args: &[&str]) -> Client {
-        let mut child = Command::new(bin()).args(args).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn().unwrap();
+        Client::start_with(args, &[])
+    }
+
+    fn start_with(args: &[&str], env: &[(&str, &std::path::Path)]) -> Client {
+        let mut cmd = Command::new(bin());
+        cmd.args(args).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null());
+        for (k, v) in env {
+            cmd.env(k, v);
+        }
+        let mut child = cmd.spawn().unwrap();
         let out = BufReader::new(child.stdout.take().unwrap());
         Client { child, out, next: 1 }
     }
@@ -130,5 +139,95 @@ fn script_runs_headless_and_saves() {
     assert_eq!(img.dimensions(), (40, 30));
     assert_eq!(img.get_pixel(0, 0).0, [0, 255, 0, 255]);
     assert_eq!(img.get_pixel(20, 15).0, [255, 255, 0, 255]);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+fn text_of(result: &Value) -> String {
+    result["content"][0]["text"].as_str().unwrap().to_string()
+}
+
+fn scratch(name: &str) -> std::path::PathBuf {
+    let dir = std::env::temp_dir().join(format!("daub-cli-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    dir
+}
+
+#[test]
+fn mcp_agents_save_and_open_only_inside_the_root() {
+    let dir = scratch("root");
+    let root = dir.join("pictures");
+    std::fs::create_dir_all(&root).unwrap();
+    let mut c = Client::start(&["--mcp", "--headless", "--root", root.to_str().unwrap()]);
+    c.rpc("initialize", json!({"protocolVersion": "2025-06-18", "capabilities": {}}));
+    c.call("new_canvas", json!({"width": 20, "height": 10, "color": "red"}));
+    let saved = c.call("save", json!({"path": "cat.png"}));
+    assert_eq!(saved["isError"], false, "{saved}");
+    assert!(root.join("cat.png").is_file());
+    let nested = c.call("save", json!({"path": "../escape.png"}));
+    assert_eq!(nested["isError"], true);
+    assert!(!dir.join("escape.png").exists());
+    let outside = dir.join("outside.png");
+    let abs = c.call("save", json!({"path": outside.to_str().unwrap()}));
+    assert_eq!(abs["isError"], true);
+    assert!(text_of(&abs).contains("outside"));
+    assert!(!outside.exists());
+    std::fs::write(dir.join("secret.png"), std::fs::read(root.join("cat.png")).unwrap()).unwrap();
+    let peek = c.call("open", json!({"path": dir.join("secret.png").to_str().unwrap()}));
+    assert_eq!(peek["isError"], true);
+    let peek = c.call("open", json!({"path": "../secret.png"}));
+    assert_eq!(peek["isError"], true);
+    c.call("new_canvas", json!({"width": 5, "height": 5}));
+    let opened = c.call("open", json!({"path": "cat.png"}));
+    assert_eq!(opened["isError"], false, "{opened}");
+    let state: Value = serde_json::from_str(&text_of(&c.call("get_state", json!({})))).unwrap();
+    assert_eq!(state["width"], 20);
+    let folder = std::path::PathBuf::from(state["picture_folder"].as_str().unwrap());
+    assert_eq!(folder.canonicalize().unwrap(), root.canonicalize().unwrap());
+    c.finish();
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn mcp_default_root_is_pictures_daub_in_home() {
+    let home = scratch("home");
+    let mut c = Client::start_with(&["--mcp", "--headless"], &[("HOME", &home), ("USERPROFILE", &home)]);
+    c.rpc("initialize", json!({"protocolVersion": "2025-06-18", "capabilities": {}}));
+    c.call("new_canvas", json!({"width": 8, "height": 8}));
+    let saved = c.call("save", json!({"path": "first.png"}));
+    assert_eq!(saved["isError"], false, "{saved}");
+    assert!(home.join("Pictures").join("Daub").join("first.png").is_file());
+    let home_file = c.call("save", json!({"path": home.join("loose.png").to_str().unwrap()}));
+    assert_eq!(home_file["isError"], true);
+    assert!(!home.join("loose.png").exists());
+    c.finish();
+    let _ = std::fs::remove_dir_all(&home);
+}
+
+#[test]
+fn script_is_confined_only_with_root() {
+    let dir = scratch("script-root");
+    let root = dir.join("box");
+    std::fs::create_dir_all(&root).unwrap();
+    let script = dir.join("s.json");
+    let outside = dir.join("outside.png");
+    std::fs::write(
+        &script,
+        json!({"actions": [
+            {"tool": "new_canvas", "width": 6, "height": 6},
+            {"tool": "save", "path": outside.to_str().unwrap()},
+            {"tool": "save", "path": "inside.png"}
+        ]})
+        .to_string(),
+    )
+    .unwrap();
+    let status = Command::new(bin()).args(["script", script.to_str().unwrap(), "--headless", "--root", root.to_str().unwrap()]).stderr(Stdio::null()).status().unwrap();
+    assert!(status.success());
+    assert!(!outside.exists());
+    assert!(root.join("inside.png").is_file());
+    let status = Command::new(bin()).args(["script", script.to_str().unwrap(), "--headless"]).current_dir(&dir).stderr(Stdio::null()).status().unwrap();
+    assert!(status.success());
+    assert!(outside.is_file());
+    assert!(dir.join("inside.png").is_file());
     let _ = std::fs::remove_dir_all(&dir);
 }

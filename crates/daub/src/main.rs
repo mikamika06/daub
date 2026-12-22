@@ -1,3 +1,5 @@
+#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
+
 mod app;
 mod chrome;
 mod clip;
@@ -6,8 +8,8 @@ mod icons;
 mod mcp;
 
 use app::{Command, GuiExec, Launch, PaintApp};
-use daub_core::{Action, Editor, Reply};
-use mcp::Exec;
+use daub_core::{Action, Editor, Reply, Root};
+use mcp::{Confined, Exec};
 use std::path::PathBuf;
 use std::sync::mpsc::{self, Sender};
 use std::sync::{Arc, Mutex, OnceLock};
@@ -21,7 +23,7 @@ impl Exec for LocalExec {
     }
 }
 
-const USAGE: &str = "daub: classic Paint for macOS and Linux that an AI agent can draw in
+const USAGE: &str = "daub: classic Paint for macOS, Linux and Windows that an AI agent can draw in
 
 USAGE:
   daub [FILE]                  open the app, optionally with a picture
@@ -41,6 +43,10 @@ SCRIPT OPTIONS:
   --screenshot PNG             save a screenshot of the window after the script
   --hold SECONDS               keep the window open this long after the script
   --exit                       close the window when the script ends
+
+AGENT FILES:
+  --root DIR                   the only folder agents may open and save in
+                               (default ~/Pictures/Daub; a script is confined only when --root is given)
 
 OTHER OPTIONS:
   --size WxH                   window size in points
@@ -65,6 +71,7 @@ struct Args {
     probe: bool,
     size: Option<(f32, f32)>,
     canvas: Option<(i32, i32)>,
+    root: Option<PathBuf>,
 }
 
 fn parse_wh(s: &str) -> Option<(f32, f32)> {
@@ -114,6 +121,7 @@ fn parse() -> Result<Args, String> {
             "--hold" => a.hold = next(&mut i, s)?.parse().map_err(|_| "--hold needs seconds")?,
             "--exit" => a.exit = true,
             "--startup-probe" => a.probe = true,
+            "--root" => a.root = Some(PathBuf::from(next(&mut i, s)?)),
             "--size" => a.size = Some(parse_wh(&next(&mut i, s)?).ok_or("--size needs WxH")?),
             "--canvas" => {
                 let (w, h) = parse_wh(&next(&mut i, s)?).ok_or("--canvas needs WxH")?;
@@ -142,7 +150,7 @@ fn menu_hook() -> Option<eframe::EventLoopBuilderHook> {
 
 fn run_window(launch: Launch) -> Result<(), String> {
     let (w, h) = launch.size.unwrap_or((780.0, 640.0));
-    let icon = icons::app_icon(64);
+    let icon = daub_core::icon::app_icon(64);
     let viewport = eframe::egui::ViewportBuilder::default()
         .with_title("untitled - Daub")
         .with_app_id("daub")
@@ -179,7 +187,26 @@ fn send_wait(tx: &Sender<Command>, ctx: &eframe::egui::Context, make: impl FnOnc
     rrx.recv().ok()
 }
 
+#[cfg(all(windows, not(debug_assertions)))]
+fn attach_console() {
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        fn GetStdHandle(which: u32) -> *mut core::ffi::c_void;
+        fn AttachConsole(pid: u32) -> i32;
+    }
+    unsafe {
+        let out = GetStdHandle(-11i32 as u32);
+        if out.is_null() || out as isize == -1 {
+            AttachConsole(u32::MAX);
+        }
+    }
+}
+
+#[cfg(not(all(windows, not(debug_assertions))))]
+fn attach_console() {}
+
 fn main() {
+    attach_console();
     let args = match parse() {
         Ok(a) => a,
         Err(e) => {
@@ -198,6 +225,8 @@ fn main() {
 }
 
 fn real_main(args: Args) -> Result<(), String> {
+    let root = Root::new(args.root.clone().unwrap_or_else(daub_core::sandbox::default_agent_dir));
+    let script_root = args.root.as_ref().map(|_| root.clone());
     if let Some(sock) = &args.connect {
         let p = sock.clone().unwrap_or_else(mcp::default_socket);
         return mcp::bridge(&p).map_err(|e| e.to_string());
@@ -214,13 +243,18 @@ fn real_main(args: Args) -> Result<(), String> {
                 ed.load(daub_core::io::load(f)?, Some(f.clone()));
             }
             let t0 = std::time::Instant::now();
-            for (i, a) in actions.iter().enumerate() {
-                match ed.run(a) {
-                    Ok(_) => {}
-                    Err(e) => eprintln!("action {i} ({}): {e}", a.name()),
+            let count = actions.len();
+            for (i, a) in actions.into_iter().enumerate() {
+                let name = a.name();
+                let r = match &script_root {
+                    Some(r) => r.confine(a).and_then(|a| ed.run(&a)),
+                    None => ed.run(&a),
+                };
+                if let Err(e) = r {
+                    eprintln!("action {i} ({name}): {e}");
                 }
             }
-            eprintln!("daub: ran {} actions in {:.1} ms", actions.len(), t0.elapsed().as_secs_f64() * 1000.0);
+            eprintln!("daub: ran {count} actions in {:.1} ms", t0.elapsed().as_secs_f64() * 1000.0);
             if let Some(o) = &args.out {
                 daub_core::io::save(&ed.flattened(), o)?;
                 eprintln!("daub: saved {}", o.display());
@@ -239,6 +273,16 @@ fn real_main(args: Args) -> Result<(), String> {
             std::thread::sleep(std::time::Duration::from_millis(200));
             for (i, a) in actions.into_iter().enumerate() {
                 let name = a.name();
+                let a = match &script_root {
+                    Some(r) => match r.confine(a) {
+                        Ok(a) => a,
+                        Err(e) => {
+                            eprintln!("action {i} ({name}): {e}");
+                            continue;
+                        }
+                    },
+                    None => a,
+                };
                 match send_wait(&tx, &ctx, |r| Command::Act(a, r)) {
                     Some(Ok(_)) => {}
                     Some(Err(e)) => eprintln!("action {i} ({name}): {e}"),
@@ -270,6 +314,7 @@ fn real_main(args: Args) -> Result<(), String> {
             probe: false,
             agent_mode: true,
             socket: None,
+            root: root.dir().to_path_buf(),
             size: args.size,
             canvas: Some(canvas),
         });
@@ -280,7 +325,7 @@ fn real_main(args: Args) -> Result<(), String> {
         if let Some(f) = &args.file {
             ed.load(daub_core::io::load(f)?, Some(f.clone()));
         }
-        let exec: Arc<dyn Exec> = Arc::new(LocalExec(Mutex::new(ed)));
+        let exec: Arc<dyn Exec> = Arc::new(Confined { inner: Arc::new(LocalExec(Mutex::new(ed))), root: root.clone() });
         if let Some(p) = &listen_path {
             mcp::listen(p, exec.clone()).map_err(|e| e.to_string())?;
         }
@@ -291,7 +336,7 @@ fn real_main(args: Args) -> Result<(), String> {
 
     let (tx, rx) = mpsc::channel();
     let slot = Arc::new(OnceLock::new());
-    let exec: Arc<dyn Exec> = Arc::new(GuiExec { tx, ctx: slot.clone() });
+    let exec: Arc<dyn Exec> = Arc::new(Confined { inner: Arc::new(GuiExec { tx, ctx: slot.clone() }), root: root.clone() });
     let mut socket = None;
     if let Some(p) = &listen_path {
         match mcp::listen(p, exec.clone()) {
@@ -316,6 +361,7 @@ fn real_main(args: Args) -> Result<(), String> {
         probe: args.probe,
         agent_mode: args.mcp,
         socket: socket.clone(),
+        root: root.dir().to_path_buf(),
         size: args.size,
         canvas: args.canvas,
     });

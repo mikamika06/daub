@@ -1,7 +1,7 @@
 # Daub design notes
 
-Daub is a classic-Paint-style editor for macOS and Linux with a built-in MCP
-server. This file explains how it is built and why. The code carries no
+Daub is a classic-Paint-style editor for macOS, Linux and Windows with a
+built-in MCP server. This file explains how it is built and why. The code carries no
 comments by project rule, so the reasoning lives here.
 
 ## Layout
@@ -27,16 +27,23 @@ The repository is a Cargo workspace with two crates.
 | `daub-core/src/text.rs` | system font lookup and text drawing |
 | `daub-core/src/io.rs` | PNG, JPEG, BMP and GIF load and save |
 | `daub-core/src/actions.rs` | the `Action` enum shared by MCP, scripts and the socket |
+| `daub-core/src/sandbox.rs` | `Root`, the one folder agents may open and save in |
+| `daub-core/src/icon.rs` | the app icon, drawn with the engine at any size |
+| `daub-core/examples/iconset.rs` | writes the icon sizes macOS needs for `Daub.icns` |
 | `daub/src/app.rs` | window state, canvas view, input, agent animation, recording |
 | `daub/src/chrome.rs` | look and feel, menus, tool box, option box, colour box, status bar, text toolbar |
 | `daub/src/dialogs.rs` | Attributes, Flip and Rotate, Stretch and Skew, Edit Colors, Zoom, About, agent help, save prompt |
-| `daub/src/icons.rs` | the tool icons and the app icon, drawn for Daub |
+| `daub/src/icons.rs` | the tool icons, drawn for Daub |
 | `daub/src/mcp.rs` | MCP over stdio, the local socket and the stdio bridge |
 | `daub/src/main.rs` | command line |
+| `packaging/macos/Info.plist` | the `Daub.app` property list, with the version filled in at release |
+| `scripts/bundle-macos.sh` | builds, signs (ad hoc) and zips `Daub.app` |
+| `.github/workflows/ci.yml` | build and test on every push |
+| `.github/workflows/release.yml` | the downloads for a `v*` tag |
 
 ## GUI choice: egui through eframe, with the glow (OpenGL) renderer
 
-What was needed: one code base for macOS and Linux (X11 and Wayland), a canvas
+What was needed: one code base for macOS, Linux (X11 and Wayland) and Windows, a canvas
 that shows every pixel exactly at any zoom, fast start, a small binary, and a
 way to draw the classic grey 3D look by hand.
 
@@ -99,7 +106,8 @@ has no check glyph.
   save. Now Cmd+Q reaches Daub and asks.
 - egui's own keyboard zoom is turned off, so Cmd+= and Cmd+- zoom the canvas
   instead of scaling the whole UI.
-- Shortcuts use egui's `COMMAND` modifier: Cmd on macOS, Ctrl on Linux.
+- Shortcuts use egui's `COMMAND` modifier: Cmd on macOS, Ctrl on Linux and
+  Windows.
 - On macOS, Ctrl+click acts as a right click (secondary colour).
 
 ## Engine
@@ -174,7 +182,7 @@ from the canvas before it is lifted, so drawing under it is not lost.
 ### Text
 
 `fontdb` finds the system fonts (Core Text folders on macOS, fontconfig folders
-on Linux) the first time text is used, so start-up does not pay for the scan.
+on Linux, the Fonts folder on Windows) the first time text is used, so start-up does not pay for the scan.
 `fontdue` rasterises the glyphs. Text is anti-aliased against whatever is
 under it in transparent mode, or against a box of the secondary colour in
 opaque mode. Lines wrap at the width of the text box.
@@ -221,8 +229,45 @@ model can check its own work at the pixel level.
 - `daub --listen [SOCKET]`: a normal window that also accepts agents on a Unix
   socket, created with mode 0600 in `$XDG_RUNTIME_DIR` or the temp folder.
   `daub --connect [SOCKET]` bridges an MCP client's stdio to that socket, so an
-  agent can draw in a window the user already has open.
+  agent can draw in a window the user already has open. Both need Unix
+  sockets, which Rust's standard library offers only on Unix, so on Windows
+  they stop with a message that points to `daub --mcp`.
 - `daub script FILE.json`: replays an action list, in a window or headless.
+
+### The agent folder (`--root`)
+
+An agent that can call `save` and `open` with any path could overwrite or read
+any file the user can. So every agent connection, over stdio (`--mcp`, with or
+without a window) or over the socket (`--listen`), goes through `Confined` in
+`mcp.rs`, which passes `save` and `open` paths through `Root` in
+`daub-core/src/sandbox.rs` before the editor sees them:
+
+- A relative path is taken inside the root; an absolute path must already be
+  inside it. `~` expands to the home folder.
+- Any `..` component is refused outright, before the file system is asked.
+- For `open`, the whole path is resolved with `canonicalize`, which follows
+  every symbolic link, and the result must start with the canonical root.
+- For `save`, the file may not exist yet, so its folder is canonicalized
+  instead and must lie inside the root. If the file name itself is a symbolic
+  link, its target must also be inside the root; a dangling link is refused,
+  because writing through it would create a file elsewhere.
+- The root folder is created on the first `save` or `open`, not at start-up.
+
+The default root is `~/Pictures/Daub` in every mode, not the current folder.
+MCP clients start servers from whatever folder they happen to be in (often `/`
+or the home folder), and Daub.app starts in `/`, so the current folder would be
+a different and usually far too wide place each time. A fixed folder is
+predictable and easy to explain. `--root DIR` picks another one. `get_state`
+reports the folder as `picture_folder`, and the agent dialog shows it.
+
+The person at the keyboard is not confined: File > Open and Save As use the
+system file dialogs and go straight to the editor. `daub script` is confined
+only when `--root` is given, because a script is a file the user chose to run;
+`--out` is never confined.
+
+What this does not cover: hard links that the user made inside the folder, and
+a race in which another program swaps a folder for a link between the check
+and the write. Both need someone who can already write to the folder.
 
 ### Recording
 
@@ -233,16 +278,77 @@ busy machine. The encoder is stopped with an explicit message rather than by
 closing the channel, because egui may still hold an unfinished screenshot
 callback at exit.
 
+## Windows
+
+The same code builds for Windows (x86-64, MSVC). The differences:
+
+- Release builds use the Windows GUI subsystem, so double-clicking `daub.exe`
+  opens no console window. When stdout is not connected to anything, which is
+  the case when it is started from a terminal, Daub attaches to the parent's
+  console so `--help` and errors still print. MCP clients start Daub with
+  pipes, which work in either subsystem.
+- The C runtime is linked statically (`+crt-static`), so no Visual C++
+  redistributable is needed.
+- `--listen` and `--connect` are not available, as described above.
+- The window and taskbar icon is set at run time; the `.exe` file itself has no
+  embedded icon yet.
+- The window has not been tried on a Windows desktop. CI builds and runs every
+  test on Windows; the window test runs only on Linux, because the Windows
+  runner has no OpenGL 2 driver.
+
+## Releases
+
+`release.yml` runs on a `v*` tag. It checks that the tag matches the version
+in `Cargo.toml`, builds `daub` in release mode for four targets, starts each
+binary once with an MCP `initialize` request as a smoke test, and packs:
+
+| Asset | Contents |
+|---|---|
+| `daub-macos-arm64.zip` | `Daub.app`, built on an Apple silicon runner |
+| `daub-macos-x86_64.zip` | `Daub.app`, cross-built for Intel on the same runner |
+| `daub-linux-x86_64.tar.gz` | `daub`, `LICENSE`, `README.md`, built on Ubuntu 24.04 (glibc 2.39) |
+| `daub-windows-x86_64.zip` | `daub.exe`, `LICENSE`, `README.md` |
+
+The names carry no version, so `releases/latest/download/<asset>` links in the
+README keep working. The release notes are the tag's section of
+`CHANGELOG.md` followed by the SHA-256 of every asset, which is also uploaded
+as `SHA256SUMS.txt`.
+
+`Daub.app` is made by `scripts/bundle-macos.sh`: the binary goes to
+`Contents/MacOS/daub`, `examples/iconset.rs` draws the icon at the ten sizes
+of a macOS iconset, `iconutil` turns them into `Daub.icns`, the version goes
+into `Info.plist`, and the bundle is signed ad hoc and zipped with `ditto`.
+The app is not notarized, which needs a paid Apple developer account, so a
+copy downloaded in a browser has to be cleared once with
+`xattr -dr com.apple.quarantine Daub.app`. `MACOSX_DEPLOYMENT_TARGET` is 11.0.
+
+The icon is drawn with the same raster functions as the canvas: a rounded
+page, four paint dots, a blue stroke and a brush. Nothing in it comes from
+another program.
+
 ## Tests
 
 - `daub-core/tests/golden.rs` has one or more golden images per tool in
   `tests/golden/`. A mismatch writes the actual image to
   `target/golden-fail/`. `DAUB_BLESS=1 cargo test` rewrites the goldens; each
   new golden was looked at enlarged before it was accepted.
+- `daub-core/tests/sandbox.rs` checks the agent folder: relative and absolute
+  paths, `..`, empty names and folders, creating the folder on first use, and,
+  on Unix only, symbolic links to folders and files outside the root, dangling
+  links, links that stay inside, and a root that is itself a link. Creating
+  symbolic links on Windows needs administrator rights or developer mode, so
+  those four tests are compiled only on Unix.
 - `daub/tests/cli.rs` runs the real binary: the MCP handshake and tool list,
   drawing through `tools/call` with pixel checks on the returned PNG, undo,
-  error results, and a headless script that saves a PNG.
-- The same 32 tests pass on macOS (arm64) and on Ubuntu 24.04 (x86-64).
+  error results, a headless script that saves a PNG, and the agent folder over
+  MCP (`--root`, the `~/Pictures/Daub` default with a temporary home folder,
+  and scripts with and without `--root`).
+- The same 46 tests pass on macOS (arm64) and on Ubuntu 24.04 (x86-64).
+- CI (`ci.yml`) builds and tests on Ubuntu and Windows on every push, and on
+  macOS when the repository is public. On Ubuntu it also runs
+  `demo/scene.json` in a real window under Xvfb, checks that the picture saved
+  from the window is byte for byte the one the headless run saves, and that
+  the window screenshot is not blank.
 
 ## Originality
 

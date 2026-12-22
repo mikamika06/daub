@@ -58,6 +58,7 @@ pub struct Launch {
     pub probe: bool,
     pub agent_mode: bool,
     pub socket: Option<PathBuf>,
+    pub root: PathBuf,
     pub size: Option<(f32, f32)>,
     pub canvas: Option<(i32, i32)>,
 }
@@ -198,6 +199,7 @@ pub struct PaintApp {
     pub agent_name: Option<String>,
     pub agent_mode: bool,
     pub socket: Option<PathBuf>,
+    pub root: PathBuf,
     speed: f32,
     press: Option<Button>,
     last_press: Option<(f64, (i32, i32))>,
@@ -271,6 +273,7 @@ impl PaintApp {
             agent_name: None,
             agent_mode: l.agent_mode,
             socket: l.socket,
+            root: l.root,
             speed: l.speed,
             press: None,
             last_press: None,
