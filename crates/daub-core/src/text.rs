@@ -11,11 +11,13 @@ pub struct TextStyle {
     pub size: f32,
     pub bold: bool,
     pub italic: bool,
+    #[serde(default)]
+    pub underline: bool,
 }
 
 impl Default for TextStyle {
     fn default() -> Self {
-        TextStyle { family: "sans-serif".into(), size: 24.0, bold: false, italic: false }
+        TextStyle { family: "sans-serif".into(), size: 24.0, bold: false, italic: false, underline: false }
     }
 }
 
@@ -129,6 +131,7 @@ impl FontBook {
 struct Placed {
     ch: char,
     x: f32,
+    w: f32,
     line: usize,
 }
 
@@ -136,8 +139,21 @@ pub struct Layout {
     glyphs: Vec<Placed>,
     pub width: i32,
     pub height: i32,
-    line_h: f32,
-    ascent: f32,
+    pub line_h: f32,
+    pub ascent: f32,
+    pub end_x: f32,
+    pub end_line: usize,
+}
+
+pub struct Caret {
+    pub x: i32,
+    pub y: i32,
+    pub h: i32,
+}
+
+pub fn caret(font: &Font, text: &str, size: f32, wrap: Option<i32>) -> Caret {
+    let lay = layout(font, text, size, wrap);
+    Caret { x: lay.end_x.round() as i32, y: (lay.end_line as f32 * lay.line_h).round() as i32, h: lay.line_h.round().max(size.round()).max(1.0) as i32 }
 }
 
 pub fn layout(font: &Font, text: &str, size: f32, wrap: Option<i32>) -> Layout {
@@ -150,6 +166,7 @@ pub fn layout(font: &Font, text: &str, size: f32, wrap: Option<i32>) -> Layout {
     let mut glyphs = Vec::new();
     let mut line = 0usize;
     let mut maxw = 0f32;
+    let mut end_x = 0f32;
     for (li, raw) in text.split('\n').enumerate() {
         if li > 0 {
             line += 1;
@@ -173,18 +190,21 @@ pub fn layout(font: &Font, text: &str, size: f32, wrap: Option<i32>) -> Layout {
                 if let Some(p) = prev {
                     x += font.horizontal_kern(p, ch, size).unwrap_or(0.0);
                 }
-                glyphs.push(Placed { ch, x, line });
-                x += adv(ch);
+                let w = adv(ch);
+                glyphs.push(Placed { ch, x, w, line });
+                x += w;
                 prev = Some(ch);
                 maxw = maxw.max(x);
             }
         }
+        end_x = x;
     }
     let lines = line + 1;
-    Layout { glyphs, width: maxw.ceil() as i32, height: (lines as f32 * line_h).ceil() as i32, line_h, ascent }
+    Layout { glyphs, width: maxw.ceil() as i32, height: (lines as f32 * line_h).ceil() as i32, line_h, ascent, end_x, end_line: line }
 }
 
-pub fn draw_text(cv: &mut Canvas, font: &Font, x: i32, y: i32, text: &str, size: f32, fg: Rgba, bg: Option<Rgba>, wrap: Option<i32>, min_box: Option<Rect>) -> Rect {
+#[allow(clippy::too_many_arguments)]
+pub fn draw_text(cv: &mut Canvas, font: &Font, x: i32, y: i32, text: &str, size: f32, fg: Rgba, bg: Option<Rgba>, wrap: Option<i32>, min_box: Option<Rect>, underline: bool) -> Rect {
     let lay = layout(font, text, size, wrap);
     let mut bx = Rect::xywh(x, y, lay.width.max(1), lay.height.max(1));
     if let Some(m) = min_box {
@@ -213,6 +233,21 @@ pub fn draw_text(cv: &mut Canvas, font: &Font, x: i32, y: i32, text: &str, size:
             }
         }
         cv.mark(Rect::xywh(gx, gy, m.width as i32, m.height as i32));
+    }
+    if underline {
+        let thick = (size / 14.0).round().max(1.0) as i32;
+        let below = (size * 0.08).round().max(1.0) as i32;
+        let lines = lay.glyphs.iter().map(|g| g.line).max().map_or(0, |l| l + 1);
+        for li in 0..lines {
+            let end = lay.glyphs.iter().filter(|g| g.line == li && g.ch != ' ').map(|g| g.x + g.w).fold(0f32, f32::max);
+            if end <= 0.0 {
+                continue;
+            }
+            let baseline = (y as f32 + lay.ascent + li as f32 * lay.line_h).round() as i32;
+            let r = Rect::xywh(x, baseline + below, end.round() as i32, thick);
+            cv.fill_rect(r, fg);
+            bx = bx.union(&r);
+        }
     }
     cv.mark(bx);
     bx

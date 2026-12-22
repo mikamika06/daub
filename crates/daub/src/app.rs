@@ -219,6 +219,7 @@ pub struct PaintApp {
     quit_now: bool,
     pub status: String,
     last_time: f64,
+    pub caret_t0: f64,
 }
 
 fn tex_opts() -> TextureOptions {
@@ -292,6 +293,7 @@ impl PaintApp {
             allow_close: false,
             quit_now: false,
             status,
+            caret_t0: 0.0,
             last_time: 0.0,
         }
     }
@@ -554,6 +556,16 @@ impl PaintApp {
             if let Some(r) = ov.text_box {
                 dashed_rect(&p, srect(r));
             }
+            if let Some(c) = self.ed.text_caret() {
+                let since = self.now(&ctx) - self.caret_t0;
+                if since % 1.06 < 0.53 {
+                    let w = (zp.max(1.0) * ppp).round().max(1.0) / ppp;
+                    let top = to_screen(c.x0, c.y0);
+                    let r = Rect::from_min_size(top, vec2(w, c.h() as f32 * zp)).intersect(crect);
+                    fill(&p, r, c32(self.ed.primary));
+                }
+                ctx.request_repaint_after(std::time::Duration::from_secs_f64(0.53 - since % 0.53 + 0.005));
+            }
             if !ov.lasso.is_empty() {
                 let pts: Vec<Pos2> = ov.lasso.iter().map(|&(x, y)| to_screen(x, y) + vec2(zp / 2.0, zp / 2.0)).collect();
                 dashed_path(&p, &pts);
@@ -710,16 +722,28 @@ impl PaintApp {
                 match ev {
                     Event::Copy => self.copy(),
                     Event::Cut => self.cut(),
-                    Event::Paste(s) if typing => self.ed.text_insert(s),
+                    Event::Paste(s) if typing => {
+                        self.ed.text_insert(s);
+                        self.caret_t0 = self.now(ctx);
+                    }
                     Event::Paste(_) => self.paste(ctx),
                     Event::PasteImage(img) => {
-                        let px: Vec<Rgba> = img.pixels().iter().map(|c| [c.r(), c.g(), c.b(), 255]).collect();
-                        let cv = Canvas::from_pixels(img.width() as i32, img.height() as i32, px);
+                        let bytes: Vec<u8> = img.pixels().iter().flat_map(|c| c.to_srgba_unmultiplied()).collect();
+                        let cv = Canvas::from_rgba_bytes(img.width() as i32, img.height() as i32, &bytes);
                         self.paste_canvas(cv);
                     }
-                    Event::Text(s) if typing => self.ed.text_insert(s),
-                    Event::Key { key: Key::Enter, pressed: true, .. } if typing => self.ed.text_insert("\n"),
-                    Event::Key { key: Key::Backspace, pressed: true, .. } if typing => self.ed.text_backspace(),
+                    Event::Text(s) if typing => {
+                        self.ed.text_insert(s);
+                        self.caret_t0 = self.now(ctx);
+                    }
+                    Event::Key { key: Key::Enter, pressed: true, .. } if typing => {
+                        self.ed.text_insert("\n");
+                        self.caret_t0 = self.now(ctx);
+                    }
+                    Event::Key { key: Key::Backspace, pressed: true, .. } if typing => {
+                        self.ed.text_backspace();
+                        self.caret_t0 = self.now(ctx);
+                    }
                     _ => {}
                 }
             }
@@ -843,8 +867,14 @@ impl PaintApp {
     }
 
     pub fn paste(&mut self, _ctx: &egui::Context) {
-        if let Some(c) = crate::clip::get().or_else(|| self.ed.clip.clone()) {
-            self.paste_canvas(c);
+        let c = match crate::clip::get() {
+            crate::clip::Content::Image(c) => Some(c),
+            crate::clip::Content::Other => None,
+            crate::clip::Content::Unavailable => self.ed.clip.clone(),
+        };
+        match c {
+            Some(c) => self.paste_canvas(c),
+            None => self.status = "The clipboard holds no picture.".into(),
         }
     }
 
@@ -1066,10 +1096,10 @@ impl eframe::App for PaintApp {
         if self.show_tools {
             egui::Panel::left("tools").frame(egui::Frame::NONE.fill(FACE)).resizable(false).exact_size(60.0).show(ui, |ui| self.tool_box(ui));
         }
-        if self.ed.tool == Tool::Text && self.show_text_bar {
-            egui::Panel::top("fonts").frame(egui::Frame::NONE.fill(FACE).inner_margin(egui::Margin::symmetric(4, 3))).show(ui, |ui| self.text_bar(ui));
-        }
         egui::CentralPanel::default().frame(egui::Frame::NONE.fill(WORKSPACE)).show(ui, |ui| self.canvas_area(ui));
+        if self.ed.tool == Tool::Text && self.show_text_bar {
+            self.fonts_window(&ctx);
+        }
         self.dialogs(&ctx);
         if std::mem::take(&mut self.quit_now) {
             ctx.send_viewport_cmd(egui::ViewportCommand::Close);

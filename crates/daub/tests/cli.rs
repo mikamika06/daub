@@ -231,3 +231,62 @@ fn script_is_confined_only_with_root() {
     assert!(dir.join("inside.png").is_file());
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[cfg(unix)]
+#[test]
+fn connect_answers_each_request_before_the_next_is_sent() {
+    use std::sync::mpsc;
+    use std::time::Duration;
+    let dir = scratch("connect");
+    let sock = dir.join("t.sock");
+    let mut server = Command::new(bin()).args(["--mcp", "--headless", "--listen", sock.to_str().unwrap()]).stdin(Stdio::piped()).stdout(Stdio::null()).stderr(Stdio::null()).spawn().unwrap();
+    let t0 = std::time::Instant::now();
+    while !sock.exists() && t0.elapsed() < Duration::from_secs(10) {
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    let mut bridge = Command::new(bin()).args(["--connect", sock.to_str().unwrap()]).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn().unwrap();
+    let out = BufReader::new(bridge.stdout.take().unwrap());
+    let (tx, rx) = mpsc::channel::<String>();
+    std::thread::spawn(move || {
+        for line in out.lines() {
+            let Ok(line) = line else { break };
+            if tx.send(line).is_err() {
+                break;
+            }
+        }
+    });
+    let mut stdin = bridge.stdin.take().unwrap();
+    let mut ask = |id: u64, method: &str, params: Value| -> Value {
+        writeln!(stdin, "{}", json!({"jsonrpc": "2.0", "id": id, "method": method, "params": params})).unwrap();
+        stdin.flush().unwrap();
+        let line = rx.recv_timeout(Duration::from_secs(15)).unwrap_or_else(|_| panic!("no reply to {method} through --connect within 15 s"));
+        let v: Value = serde_json::from_str(&line).unwrap();
+        assert_eq!(v["id"], id);
+        v
+    };
+    let init = ask(1, "initialize", json!({"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "connect-test", "version": "0"}}));
+    assert_eq!(init["result"]["serverInfo"]["name"], "daub");
+    let tools = ask(2, "tools/list", json!({}));
+    assert!(tools["result"]["tools"].as_array().unwrap().len() >= 20);
+    assert_eq!(ask(3, "tools/call", json!({"name": "new_canvas", "arguments": {"width": 32, "height": 24}}))["result"]["isError"], false);
+    assert_eq!(ask(4, "tools/call", json!({"name": "draw_rect", "arguments": {"x": 2, "y": 2, "w": 10, "h": 8, "style": "fill", "color": "red"}}))["result"]["isError"], false);
+    let png = ask(5, "tools/call", json!({"name": "get_canvas_png", "arguments": {}}));
+    let img = png_of(&png["result"]);
+    assert_eq!(img.dimensions(), (32, 24));
+    assert_eq!(img.get_pixel(5, 5).0, [255, 0, 0, 255]);
+    drop(stdin);
+    let t0 = std::time::Instant::now();
+    let mut exited = false;
+    while t0.elapsed() < Duration::from_secs(10) {
+        if bridge.try_wait().unwrap().is_some() {
+            exited = true;
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    let _ = bridge.kill();
+    let _ = server.kill();
+    let _ = server.wait();
+    let _ = std::fs::remove_dir_all(&dir);
+    assert!(exited, "--connect did not exit after its stdin closed");
+}

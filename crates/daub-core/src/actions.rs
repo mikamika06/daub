@@ -178,6 +178,7 @@ pub enum Action {
         color: Option<ColorSpec>,
         bold: Option<bool>,
         italic: Option<bool>,
+        underline: Option<bool>,
         opaque: Option<bool>,
         background: Option<ColorSpec>,
         wrap: Option<i32>,
@@ -588,7 +589,7 @@ impl Editor {
                 }
                 Ok((pts.last().copied(), "Eraser"))
             }
-            Action::Text { x, y, text, size, font, color, bold, italic, opaque, background, wrap } => {
+            Action::Text { x, y, text, size, font, color, bold, italic, underline, opaque, background, wrap } => {
                 let c = self.col(color, self.primary)?;
                 let bg = if opaque.unwrap_or(false) || background.is_some() { Some(self.col(background, self.secondary)?) } else { None };
                 let style = &self.opts.text;
@@ -598,7 +599,7 @@ impl Editor {
                 let count = text.chars().count();
                 let k = ((count as f32) * t).ceil() as usize;
                 let shown: String = text.chars().take(k).collect();
-                let r = draw_text(&mut self.doc.canvas, &f, n(*x), n(*y), &shown, sz, c, bg, *wrap, None);
+                let r = draw_text(&mut self.doc.canvas, &f, n(*x), n(*y), &shown, sz, c, bg, *wrap, None, underline.unwrap_or(style.underline));
                 Ok((Some((r.x1, r.y0 + r.h() / 2)), "Text"))
             }
             _ => Err("not a drawing action".into()),

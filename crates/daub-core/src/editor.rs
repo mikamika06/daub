@@ -493,11 +493,19 @@ impl Editor {
         let fg = self.primary;
         let bg = if self.opts.transparent { None } else { Some(self.secondary) };
         if let Some(font) = self.fonts.font(&style.family, style.bold, style.italic) {
-            let r = draw_text(&mut self.doc.canvas, &font, t.rect.x0, t.rect.y0, &t.text, style.size, fg, bg, Some(t.rect.w().max(8)), bg.map(|_| t.rect));
+            let r = draw_text(&mut self.doc.canvas, &font, t.rect.x0, t.rect.y0, &t.text, style.size, fg, bg, Some(t.rect.w().max(8)), bg.map(|_| t.rect), style.underline);
             if let Some(tt) = &mut self.text {
                 tt.rect = tt.rect.union(&Rect::new(r.x0, r.y0, tt.rect.x1, r.y1));
             }
         }
+    }
+
+    pub fn text_caret(&mut self) -> Option<Rect> {
+        let t = self.text.as_ref()?;
+        let style = self.opts.text.clone();
+        let font = self.fonts.font(&style.family, style.bold, style.italic)?;
+        let c = crate::text::caret(&font, &t.text, style.size, Some(t.rect.w().max(8)));
+        Some(Rect::xywh(t.rect.x0 + c.x, t.rect.y0 + c.y, 1, c.h))
     }
 
     pub fn commit_text(&mut self) {

@@ -30,13 +30,13 @@ pub fn apply_style(ctx: &egui::Context) {
     v.widgets.inactive.bg_stroke = Stroke::new(1.0, SHADOW);
     v.widgets.inactive.fg_stroke = Stroke::new(1.0, DARK);
     v.widgets.hovered.bg_fill = Color32::WHITE;
-    v.widgets.hovered.weak_bg_fill = NAVY;
+    v.widgets.hovered.weak_bg_fill = FACE;
     v.widgets.hovered.bg_stroke = Stroke::new(1.0, DARK);
-    v.widgets.hovered.fg_stroke = Stroke::new(1.0, HI);
+    v.widgets.hovered.fg_stroke = Stroke::new(1.0, DARK);
     v.widgets.active.bg_fill = Color32::WHITE;
-    v.widgets.active.weak_bg_fill = NAVY;
+    v.widgets.active.weak_bg_fill = crate::app::LIGHT;
     v.widgets.active.bg_stroke = Stroke::new(1.0, DARK);
-    v.widgets.active.fg_stroke = Stroke::new(1.0, HI);
+    v.widgets.active.fg_stroke = Stroke::new(1.0, DARK);
     v.widgets.open.weak_bg_fill = NAVY;
     v.widgets.open.bg_fill = NAVY;
     v.widgets.open.fg_stroke = Stroke::new(1.0, HI);
@@ -56,6 +56,15 @@ pub fn apply_style(ctx: &egui::Context) {
         s.spacing.scroll.bar_width = 14.0;
         s.spacing.scroll.fade.strength = 0.0;
     });
+}
+
+pub fn menu_look(ui: &mut egui::Ui) {
+    let w = &mut ui.visuals_mut().widgets;
+    for st in [&mut w.hovered, &mut w.active] {
+        st.weak_bg_fill = NAVY;
+        st.bg_fill = NAVY;
+        st.fg_stroke = Stroke::new(1.0, HI);
+    }
 }
 
 fn item(ui: &mut egui::Ui, label: &str, sc: Option<KeyboardShortcut>) -> bool {
@@ -84,6 +93,8 @@ fn check(ui: &mut egui::Ui, label: &str, on: bool, sc: Option<KeyboardShortcut>)
 
 const CMD: Modifiers = Modifiers::COMMAND;
 
+const FONT_SIZES: [u32; 16] = [8, 9, 10, 11, 12, 14, 16, 18, 20, 22, 24, 26, 28, 36, 48, 72];
+
 fn toggle(text: egui::RichText, on: bool) -> egui::Button<'static> {
     egui::Button::new(text.color(DARK)).fill(if on { crate::app::LIGHT } else { FACE }).stroke(Stroke::new(1.0, if on { DARK } else { SHADOW })).min_size(vec2(24.0, 22.0))
 }
@@ -96,7 +107,9 @@ impl PaintApp {
     pub fn menu_bar(&mut self, ui: &mut egui::Ui) {
         let ctx = ui.ctx().clone();
         egui::MenuBar::new().ui(ui, |ui| {
+            menu_look(ui);
             ui.menu_button("File", |ui| {
+                menu_look(ui);
                 if item(ui, "New", k(CMD, Key::N)) {
                     self.guard(After::New);
                 }
@@ -115,6 +128,7 @@ impl PaintApp {
                 }
             });
             ui.menu_button("Edit", |ui| {
+                menu_look(ui);
                 let undo = match self.ed.doc.undo_label() {
                     Some(l) => format!("Undo {l}"),
                     None => "Undo".into(),
@@ -151,6 +165,7 @@ impl PaintApp {
                 }
             });
             ui.menu_button("View", |ui| {
+                menu_look(ui);
                 if check(ui, "Tool Box", self.show_tools, k(CMD, Key::T)) {
                     self.show_tools = !self.show_tools;
                 }
@@ -165,6 +180,7 @@ impl PaintApp {
                 }
                 ui.separator();
                 ui.menu_button("Zoom", |ui| {
+                    menu_look(ui);
                     if item(ui, "Normal Size", k(CMD, Key::PageUp)) {
                         self.set_zoom(1, None, &ctx);
                     }
@@ -189,6 +205,7 @@ impl PaintApp {
                 });
             });
             ui.menu_button("Image", |ui| {
+                menu_look(ui);
                 if item(ui, "Flip/Rotate…", k(CMD, Key::R)) {
                     self.dialog = Some(Dialog::flip_rotate());
                 }
@@ -212,6 +229,7 @@ impl PaintApp {
                 }
             });
             ui.menu_button("Colors", |ui| {
+                menu_look(ui);
                 if item(ui, "Edit Colors…", None) {
                     let slot = self.ed.palette.iter().position(|c| *c == self.ed.primary);
                     self.dialog = Some(Dialog::edit_colors(self.ed.primary, slot));
@@ -221,6 +239,7 @@ impl PaintApp {
                 }
             });
             ui.menu_button("Help", |ui| {
+                menu_look(ui);
                 if item(ui, "Let an Agent Draw…", None) {
                     self.dialog = Some(Dialog::Agent);
                 }
@@ -482,37 +501,80 @@ impl PaintApp {
         p.text(pos2(r3.min.x + 6.0, r3.center().y), egui::Align2::LEFT_CENTER, label, font, DARK);
     }
 
+    pub fn fonts_window(&mut self, ctx: &egui::Context) {
+        let screen = ctx.content_rect();
+        let width = 318.0;
+        let at = pos2((screen.right() - width - 14.0).max(screen.left() + 64.0), screen.top() + 30.0);
+        let mut close = false;
+        egui::Window::new("Fonts")
+            .id(egui::Id::new("daub-fonts"))
+            .title_bar(false)
+            .resizable(false)
+            .collapsible(false)
+            .default_pos(at)
+            .constrain(true)
+            .frame(egui::Frame::NONE.fill(FACE).stroke(Stroke::new(1.0, DARK)).inner_margin(egui::Margin { left: 2, right: 2, top: 2, bottom: 4 }))
+            .show(ctx, |ui| {
+                ui.set_width(width);
+                let (bar, _) = ui.allocate_exact_size(vec2(width, 18.0), Sense::hover());
+                let p = ui.painter();
+                fill(p, bar, NAVY);
+                p.text(pos2(bar.min.x + 5.0, bar.center().y), egui::Align2::LEFT_CENTER, "Fonts", egui::FontId::proportional(12.0), HI);
+                let xr = Rect::from_min_size(pos2(bar.max.x - 16.0, bar.min.y + 2.0), vec2(14.0, 14.0));
+                let xresp = ui.interact(xr, egui::Id::new("daub-fonts-close"), Sense::click());
+                fill(p, xr, FACE);
+                bevel(p, xr, !xresp.is_pointer_button_down_on());
+                let c = xr.center();
+                for (a, b) in [(vec2(-3.5, -3.0), vec2(3.5, 4.0)), (vec2(3.5, -3.0), vec2(-3.5, 4.0))] {
+                    p.line_segment([c + a, c + b], Stroke::new(1.5, DARK));
+                }
+                if xresp.clicked() {
+                    close = true;
+                }
+                ui.add_space(3.0);
+                ui.horizontal(|ui| {
+                    ui.add_space(4.0);
+                    self.text_bar(ui);
+                });
+            });
+        if close {
+            self.show_text_bar = false;
+        }
+    }
+
     pub fn text_bar(&mut self, ui: &mut egui::Ui) {
         if self.fonts.is_none() {
             self.fonts = Some(self.ed.fonts.families());
         }
         let mut changed = false;
-        ui.horizontal(|ui| {
-            ui.label("Font:");
-            let cur = self.ed.opts.text.family.clone();
-            egui::ComboBox::from_id_salt("font-family").selected_text(&cur).width(180.0).height(320.0).show_ui(ui, |ui| {
-                for name in ["sans-serif", "serif", "monospace"].iter().map(|s| s.to_string()).chain(self.fonts.clone().unwrap_or_default()) {
-                    if ui.selectable_label(cur == name, &name).clicked() {
-                        self.ed.opts.text.family = name.clone();
-                        changed = true;
-                    }
+        let cur = self.ed.opts.text.family.clone();
+        egui::ComboBox::from_id_salt("font-family").selected_text(&cur).width(150.0).height(320.0).show_ui(ui, |ui| {
+            menu_look(ui);
+            for name in ["sans-serif", "serif", "monospace"].iter().map(|s| s.to_string()).chain(self.fonts.clone().unwrap_or_default()) {
+                if ui.selectable_label(cur == name, &name).clicked() {
+                    self.ed.opts.text.family = name.clone();
+                    changed = true;
                 }
-            });
-            ui.label("Size:");
-            let mut size = self.ed.opts.text.size;
-            if ui.add(egui::DragValue::new(&mut size).range(4.0..=400.0).speed(0.5).suffix(" px")).changed() {
-                self.ed.opts.text.size = size;
-                changed = true;
-            }
-            if ui.add(toggle(egui::RichText::new("B").strong(), self.ed.opts.text.bold)).clicked() {
-                self.ed.opts.text.bold = !self.ed.opts.text.bold;
-                changed = true;
-            }
-            if ui.add(toggle(egui::RichText::new("I").italics(), self.ed.opts.text.italic)).clicked() {
-                self.ed.opts.text.italic = !self.ed.opts.text.italic;
-                changed = true;
             }
         });
+        let size = self.ed.opts.text.size;
+        let shown = if (size - size.round()).abs() < 0.05 { format!("{}", size.round() as i32) } else { format!("{size:.1}") };
+        egui::ComboBox::from_id_salt("font-size").selected_text(shown).width(46.0).height(320.0).show_ui(ui, |ui| {
+            menu_look(ui);
+            for s in FONT_SIZES {
+                if ui.selectable_label((size - s as f32).abs() < 0.05, s.to_string()).clicked() {
+                    self.ed.opts.text.size = s as f32;
+                    changed = true;
+                }
+            }
+        });
+        let opts = &mut self.ed.opts.text;
+        for (label, on) in [(egui::RichText::new("B").strong(), &mut opts.bold), (egui::RichText::new("I").italics(), &mut opts.italic), (egui::RichText::new("U").underline(), &mut opts.underline)] {
+            if ui.add(toggle(label, *on)).clicked() {
+                *on = !*on;
+                changed = true;
+            }
+        }
         if changed && self.ed.text.is_some() {
             self.ed.render_text_preview();
         }

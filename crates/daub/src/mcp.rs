@@ -118,7 +118,7 @@ pub fn tools() -> Value {
         tool("text", "Write text with its top-left corner at (x, y), using a system font.", json!({
             "x": num("left"), "y": num("top"), "text": {"type": "string", "description": "use \\n for new lines"},
             "size": num("size in pixels (default 24)"), "font": {"type": "string", "description": "font family, e.g. Helvetica, Arial, serif, monospace"},
-            "color": color_prop("text colour (default primary)"), "bold": {"type": "boolean"}, "italic": {"type": "boolean"},
+            "color": color_prop("text colour (default primary)"), "bold": {"type": "boolean"}, "italic": {"type": "boolean"}, "underline": {"type": "boolean"},
             "opaque": {"type": "boolean", "description": "fill the text box with the background colour"},
             "background": color_prop("background colour for opaque text (default secondary)"),
             "wrap": int("wrap lines at this width in pixels")
@@ -282,11 +282,25 @@ pub fn bridge(path: &Path) -> std::io::Result<()> {
     let mut w = s.try_clone()?;
     std::thread::spawn(move || {
         let mut stdin = std::io::stdin().lock();
-        let _ = std::io::copy(&mut stdin, &mut w);
+        let _ = pump(&mut stdin, &mut w);
         let _ = w.shutdown(std::net::Shutdown::Write);
     });
     let mut r = s;
     let mut stdout = std::io::stdout().lock();
-    std::io::copy(&mut r, &mut stdout)?;
-    Ok(())
+    pump(&mut r, &mut stdout)
+}
+
+#[cfg(unix)]
+fn pump(from: &mut impl std::io::Read, to: &mut impl Write) -> std::io::Result<()> {
+    let mut buf = [0u8; 64 * 1024];
+    loop {
+        let n = match from.read(&mut buf) {
+            Ok(0) => return Ok(()),
+            Ok(n) => n,
+            Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
+            Err(e) => return Err(e),
+        };
+        to.write_all(&buf[..n])?;
+        to.flush()?;
+    }
 }
