@@ -182,10 +182,22 @@ from the canvas before it is lifted, so drawing under it is not lost.
 ### Text
 
 `fontdb` finds the system fonts (Core Text folders on macOS, fontconfig folders
-on Linux, the Fonts folder on Windows) the first time text is used, so start-up does not pay for the scan.
-`fontdue` rasterises the glyphs. Text is anti-aliased against whatever is
-under it in transparent mode, or against a box of the secondary colour in
-opaque mode. Lines wrap at the width of the text box.
+on Linux, the Fonts folder on Windows) the first time text is used, so start-up
+does not pay for the scan. `fontdue` rasterises the glyphs. Text is
+anti-aliased against whatever is under it in transparent mode, or against a box
+of the secondary colour in opaque mode. Lines wrap at the width of the text box.
+
+A font is used only if it has glyphs for `A`, `a` and `0`. The requested family
+comes first (for `sans-serif`, `serif` and `monospace`, the family that
+fontconfig names, or Helvetica, Times and Menlo on macOS); then a fixed list of
+common families (Helvetica, Arial, DejaVu Sans, Liberation Sans, Noto Sans and
+so on); then the fonts built into the binary. The check matters on Linux:
+fontconfig's aliases can point `sans-serif` at a font that is not installed or
+has no Latin letters, and the first CI run drew no text at all on an Ubuntu
+runner for that reason. The built-in fonts are Ubuntu Light for sans and serif
+and Hack for monospace, taken from `epaint_default_fonts`, the crate through
+which egui already embeds them for its own interface, so text works on a Linux
+system with no fonts installed. A test draws text with system fonts turned off.
 
 ### Files
 

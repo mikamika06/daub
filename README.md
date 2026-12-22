@@ -96,5 +96,7 @@ what changed in each release is in [CHANGELOG.md](CHANGELOG.md).
 
 ## Licence
 
-MIT. Daub is not affiliated with Microsoft. Paint is a trademark of Microsoft;
-Daub's name, icons and code are its own.
+MIT. The binary embeds the Ubuntu font (Ubuntu Font Licence 1.0) and Hack (MIT
+and Bitstream Vera licences), which the GUI toolkit uses and Daub falls back to
+when a system has no fonts. Daub is not affiliated with Microsoft. Paint is a
+trademark of Microsoft; Daub's name, icons and code are its own.

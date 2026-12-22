@@ -594,7 +594,7 @@ impl Editor {
                 let style = &self.opts.text;
                 let fam = font.clone().unwrap_or_else(|| style.family.clone());
                 let sz = size.unwrap_or(style.size).clamp(4.0, 400.0);
-                let f = self.fonts.font(&fam, bold.unwrap_or(style.bold), italic.unwrap_or(style.italic)).ok_or("no usable system font found")?;
+                let f = self.fonts.font(&fam, bold.unwrap_or(style.bold), italic.unwrap_or(style.italic)).ok_or("no usable font found")?;
                 let count = text.chars().count();
                 let k = ((count as f32) * t).ceil() as usize;
                 let shown: String = text.chars().take(k).collect();

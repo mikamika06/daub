@@ -319,6 +319,18 @@ fn text_tool_typing() {
     assert!(e.doc.can_undo());
 }
 
+#[test]
+fn text_falls_back_to_the_bundled_fonts_without_system_fonts() {
+    for family in ["sans-serif", "serif", "monospace", "No Such Family"] {
+        let mut e = ed(200, 40);
+        e.fonts = daub_core::text::FontBook::without_system_fonts();
+        assert!(e.fonts.families().is_empty());
+        act(&mut e, json!({"tool": "text", "x": 4, "y": 4, "text": "Agent 42", "size": 24, "color": "black", "font": family}));
+        let black = e.flattened().pixels().iter().filter(|p| **p == BLACK).count();
+        assert!(black > 30, "{family}: only {black} black pixels");
+    }
+}
+
 fn scene(e: &mut Editor) {
     act(e, json!({"tool": "draw_rect", "x": 4, "y": 4, "w": 20, "h": 16, "style": "fill", "color": "red"}));
     act(e, json!({"tool": "draw_ellipse", "x": 10, "y": 10, "w": 14, "h": 14, "style": "fill", "color": "blue"}));

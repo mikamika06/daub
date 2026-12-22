@@ -388,6 +388,7 @@ dependencies = [
 name = "daub-core"
 version = "0.1.0"
 dependencies = [
+ "epaint_default_fonts",
  "fontdb",
  "fontdue",
  "image",

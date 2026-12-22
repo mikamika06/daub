@@ -19,16 +19,46 @@ impl Default for TextStyle {
     }
 }
 
-#[derive(Default)]
+const SANS: [&str; 9] = ["Helvetica", "Arial", "DejaVu Sans", "Liberation Sans", "Noto Sans", "Ubuntu", "Cantarell", "FreeSans", "Segoe UI"];
+const SERIF: [&str; 7] = ["Times", "Times New Roman", "DejaVu Serif", "Liberation Serif", "Noto Serif", "FreeSerif", "Georgia"];
+const MONO: [&str; 8] = ["Menlo", "Consolas", "Courier New", "DejaVu Sans Mono", "Liberation Mono", "Noto Sans Mono", "Ubuntu Mono", "FreeMono"];
+
+#[derive(Clone, Copy, PartialEq)]
+enum Kind {
+    Sans,
+    Serif,
+    Mono,
+}
+
 pub struct FontBook {
     db: Option<Database>,
     cache: HashMap<(String, bool, bool), Option<Arc<Font>>>,
     extra: Vec<std::path::PathBuf>,
+    system: bool,
+}
+
+impl Default for FontBook {
+    fn default() -> Self {
+        FontBook { db: None, cache: HashMap::new(), extra: Vec::new(), system: true }
+    }
+}
+
+fn covers_latin(f: &Font) -> bool {
+    "Aa0".chars().all(|c| f.has_glyph(c))
+}
+
+fn bundled(kind: Kind) -> Option<Font> {
+    let data = if kind == Kind::Mono { epaint_default_fonts::HACK_REGULAR } else { epaint_default_fonts::UBUNTU_LIGHT };
+    Font::from_bytes(data, FontSettings::default()).ok()
 }
 
 impl FontBook {
     pub fn new() -> Self {
         FontBook::default()
+    }
+
+    pub fn without_system_fonts() -> Self {
+        FontBook { system: false, ..FontBook::default() }
     }
 
     pub fn add_font_file(&mut self, p: std::path::PathBuf) {
@@ -40,7 +70,9 @@ impl FontBook {
     fn db(&mut self) -> &Database {
         if self.db.is_none() {
             let mut db = Database::new();
-            db.load_system_fonts();
+            if self.system {
+                db.load_system_fonts();
+            }
             for p in &self.extra {
                 let _ = db.load_font_file(p);
             }
@@ -66,25 +98,28 @@ impl FontBook {
         if let Some(f) = self.cache.get(&key) {
             return f.clone();
         }
+        let (first, kind) = match key.0.as_str() {
+            "" | "sans" | "sans-serif" | "sans serif" | "default" => (Family::SansSerif, Kind::Sans),
+            "serif" => (Family::Serif, Kind::Serif),
+            "mono" | "monospace" => (Family::Monospace, Kind::Mono),
+            "cursive" => (Family::Cursive, Kind::Sans),
+            "fantasy" => (Family::Fantasy, Kind::Sans),
+            _ => (Family::Name(family), Kind::Sans),
+        };
+        let fallbacks: Vec<&str> = match kind {
+            Kind::Sans => SANS.to_vec(),
+            Kind::Serif => SERIF.iter().chain(SANS.iter()).copied().collect(),
+            Kind::Mono => MONO.iter().chain(SANS.iter()).copied().collect(),
+        };
+        let weight = if bold { Weight::BOLD } else { Weight::NORMAL };
+        let style = if italic { Style::Italic } else { Style::Normal };
         let db = self.db();
-        let fam = match key.0.as_str() {
-            "" | "sans" | "sans-serif" | "sans serif" | "default" => Family::SansSerif,
-            "serif" => Family::Serif,
-            "mono" | "monospace" => Family::Monospace,
-            "cursive" => Family::Cursive,
-            "fantasy" => Family::Fantasy,
-            _ => Family::Name(family),
+        let load = |fam: Family| -> Option<Font> {
+            let id = db.query(&Query { families: &[fam], weight, stretch: Stretch::Normal, style })?;
+            let f = db.with_face_data(id, |data, index| Font::from_bytes(data, FontSettings { collection_index: index, ..Default::default() }).ok()).flatten()?;
+            covers_latin(&f).then_some(f)
         };
-        let fams = [fam, Family::SansSerif];
-        let q = Query {
-            families: &fams,
-            weight: if bold { Weight::BOLD } else { Weight::NORMAL },
-            stretch: Stretch::Normal,
-            style: if italic { Style::Italic } else { Style::Normal },
-        };
-        let font = db.query(&q).or_else(|| db.faces().next().map(|f| f.id)).and_then(|id| {
-            db.with_face_data(id, |data, index| Font::from_bytes(data, FontSettings { collection_index: index, ..Default::default() }).ok()).flatten()
-        });
+        let font = load(first).or_else(|| fallbacks.into_iter().find_map(|n| load(Family::Name(n)))).or_else(|| bundled(kind));
         let font = font.map(Arc::new);
         self.cache.insert(key, font.clone());
         font
