@@ -871,7 +871,6 @@ impl Editor {
                     "can_redo": self.doc.can_redo(),
                     "file": self.path.as_ref().map(|p| p.display().to_string()),
                     "modified": self.modified(),
-                    "palette": self.palette.iter().map(|c| to_hex(*c)).collect::<Vec<_>>(),
                 });
                 if let (Some(px), Some(py)) = (x, y) {
                     let c = self.flattened().get(*px, *py).ok_or("that pixel is outside the canvas")?;

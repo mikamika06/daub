@@ -379,11 +379,7 @@ pub fn render_shape(cv: &mut Canvas, kind: ShapeKind, r: Rect, stroke: Option<(R
     }
     let corner = ROUND_CORNER;
     if let Some(fc) = fill {
-        let (inner, ic) = match stroke {
-            Some((_, w)) => (r.inset(w), (corner - 2 * w).max(0)),
-            None => (r, corner),
-        };
-        let rows = shape_rows(kind, inner, ic);
+        let rows = shape_rows(kind, r, corner);
         paint_rows(cv, &rows, fc);
     }
     if let Some((sc, w)) = stroke {

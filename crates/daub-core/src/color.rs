@@ -195,6 +195,10 @@ pub enum ColorSpec {
 impl ColorSpec {
     pub fn resolve(&self, palette: &[Rgba]) -> Result<Rgba, String> {
         match self {
+            ColorSpec::Text(s) if s.trim().len() <= 2 && s.trim().chars().all(|c| c.is_ascii_digit()) => {
+                let i: usize = s.trim().parse().unwrap_or(usize::MAX);
+                palette.get(i).copied().ok_or_else(|| format!("palette index {i} out of range 0-{}", palette.len().saturating_sub(1)))
+            }
             ColorSpec::Text(s) => parse_color(s).ok_or_else(|| format!("unknown colour {s:?}: use #rrggbb, rgb(r,g,b), a name like \"red\", or a palette index 0-27")),
             ColorSpec::Rgb(c) => Ok(rgb(c[0], c[1], c[2])),
             ColorSpec::Rgba(c) => Ok(rgb(c[0], c[1], c[2])),
