@@ -1,27 +1,42 @@
 # Daub
 
-**Classic Paint, native on Mac and Linux. 6.4 MB, opens in 131 ms, and your AI agent can draw in it.**
+**MS Paint for Mac and Linux, and your AI agent can draw in it.** A 3.3 MB download, where the Mac app of JS Paint, the best-known Paint clone, is 106 MB. One binary, no Electron, MIT licensed.
 
-![An agent draws a house, a tree and the sun in Daub over MCP](demo/daub-demo.gif)
+**[Try it in your browser](https://mikamika06.github.io/daub/)** · [macOS](https://github.com/mikamika06/daub/releases/latest/download/daub-macos-arm64.zip) · [Linux](https://github.com/mikamika06/daub/releases/latest/download/daub-linux-x86_64.tar.gz) · [Windows](https://github.com/mikamika06/daub/releases/latest/download/daub-windows-x86_64.zip)
+
+![Claude paints The Starry Night in Daub through its MCP server](demo/starry-night.gif)
+
+Claude Sonnet painted this in 97 seconds through Daub's built-in MCP server, in 89 drawing calls. The GIF replays those calls in a live Daub window, three times faster. They are all in [`demo/starry-night.json`](demo/starry-night.json), and `daub script demo/starry-night.json` plays them back.
 
 ## Install
 
-- **macOS**, Apple silicon: [daub-macos-arm64.zip](https://github.com/mikamika06/daub/releases/latest/download/daub-macos-arm64.zip). Intel: [daub-macos-x86_64.zip](https://github.com/mikamika06/daub/releases/latest/download/daub-macos-x86_64.zip). Unzip and move Daub.app to Applications.
-- **Linux**, x86-64: `curl -L https://github.com/mikamika06/daub/releases/latest/download/daub-linux-x86_64.tar.gz | tar -xz daub && ./daub`
+- **macOS**, Apple silicon: [daub-macos-arm64.zip](https://github.com/mikamika06/daub/releases/latest/download/daub-macos-arm64.zip). Intel: [daub-macos-x86_64.zip](https://github.com/mikamika06/daub/releases/latest/download/daub-macos-x86_64.zip). Unzip and move Daub.app to Applications. The app is not notarized, so if macOS refuses to open it, run `xattr -dr com.apple.quarantine /Applications/Daub.app` once.
+- **Linux**, x86-64: `curl -L https://github.com/mikamika06/daub/releases/latest/download/daub-linux-x86_64.tar.gz | tar -xz && ./daub`. To put it in your app menu as well:
+  ```sh
+  install -Dm755 daub ~/.local/bin/daub
+  install -Dm644 daub.desktop ~/.local/share/applications/daub.desktop
+  install -Dm644 daub.png ~/.local/share/icons/hicolor/256x256/apps/daub.png
+  ```
 - **Windows**, x86-64: [daub-windows-x86_64.zip](https://github.com/mikamika06/daub/releases/latest/download/daub-windows-x86_64.zip). Unzip and run `daub.exe`.
 - **From source**, with Rust 1.95 or newer: `cargo install --locked --git https://github.com/mikamika06/daub daub`
 
-The Mac app is not notarized. If macOS refuses to open a downloaded copy, run `xattr -dr com.apple.quarantine Daub.app` once.
-
 ## Why
 
-MS Paint is Windows-only, and the best-known clone ships a 101.4 MB, Intel-only Electron build for the Mac. Daub is one small native binary:
+MS Paint is Windows-only. On a Mac or a Linux desktop the usual answer is JS Paint, a faithful remake that runs at jspaint.app or as a desktop app built on Electron. Daub is one small binary instead:
 
-- **6.4 MB** on macOS arm64, 9.3 MB on Linux x86-64.
-- **131 ms** from launch to the first painted frame (median of 11 runs, Apple M4 Max); about 200 ms on a shared AMD EPYC 7B13 Linux machine under Xvfb with software OpenGL.
-- **77 MB** of memory with a 640x480 picture open on macOS.
-- **8 ms** to flood-fill a 3840x2160 picture (20 ms with colour tolerance).
-- All 16 classic tools, the 28-colour palette, 200 steps of undo, PNG, JPEG, BMP and GIF, and a crisp pixel grid at up to 1600%.
+| | Daub 0.1.0 | JS Paint 1.1.0 desktop app |
+|---|---|---|
+| macOS download | 3.3 MB zip, Apple silicon and Intel builds | 106.4 MB zip, Intel only |
+| Linux download | 4.6 MB tar.gz | 112.7 MB AppImage |
+| Linux binary | 10.1 MB, links only libc, libm and libgcc_s | |
+| An AI agent can draw in it | yes, 22 MCP tools, live in the window | no |
+
+- 6.5 MB binary on macOS arm64.
+- 7.5 ms (19.1 ms with colour tolerance) to flood-fill a 3840x2160 picture on an Apple M4 Max.
+- All 16 classic tools, the 28-colour palette, 200 steps of undo, PNG, JPEG, BMP and GIF, and a pixel grid at up to 1600%.
+- Copy and paste pictures to and from other apps, and drop a picture on the window to open it.
+
+How each number was measured is in [DESIGN.md](DESIGN.md#measurements).
 
 ## Let your agent draw
 
@@ -36,7 +51,7 @@ Daub has a built-in MCP server. Add it to your MCP client's config:
 ```
 
 A Daub window opens and every stroke the agent makes plays out live, with an
-orange cursor that shows where it is drawing. If you installed Daub.app, use
+orange cursor labelled with the client's name. If you installed Daub.app, use
 `/Applications/Daub.app/Contents/MacOS/daub` as the command; Help > Let an
 Agent Draw shows the exact config for your copy. The agent gets 22 tools:
 `new_canvas`, `set_color`, `set_tool`, `draw_line`, `draw_polyline`,
@@ -63,7 +78,6 @@ Other ways in:
 
 A script is a JSON list of the same actions the MCP tools take, for example
 `[{"tool": "draw_ellipse", "cx": 100, "cy": 80, "rx": 40, "fill": "yellow"}]`.
-The demo above is [`demo/scene.json`](demo/scene.json).
 
 ## Using it
 
@@ -75,9 +89,7 @@ save, Cmd+A select all, Cmd+C/X/V, Cmd+R flip and rotate, Cmd+W stretch and
 skew, Cmd+I invert, Cmd+E attributes, Cmd+= and Cmd+- zoom, Cmd+G grid. On
 Linux and Windows the same keys use Ctrl.
 
-![Daub on macOS](demo/screenshot-mac.png)
-
-![Daub on Linux](demo/screenshot-linux.png)
+![A star from the painting above at 600% with the pixel grid](demo/zoom-grid.png)
 
 ## Building
 

@@ -31,12 +31,15 @@ The repository is a Cargo workspace with two crates.
 | `daub-core/src/icon.rs` | the app icon, drawn with the engine at any size |
 | `daub-core/examples/iconset.rs` | writes the icon sizes macOS needs for `Daub.icns` |
 | `daub/src/app.rs` | window state, canvas view, input, agent animation, recording |
-| `daub/src/chrome.rs` | look and feel, menus, tool box, option box, colour box, status bar, text toolbar |
+| `daub/src/chrome.rs` | look and feel, menus, tool box, option box, colour box, status bar, Fonts window |
 | `daub/src/dialogs.rs` | Attributes, Flip and Rotate, Stretch and Skew, Edit Colors, Zoom, About, agent help, save prompt |
 | `daub/src/icons.rs` | the tool icons, drawn for Daub |
 | `daub/src/mcp.rs` | MCP over stdio, the local socket and the stdio bridge |
 | `daub/src/main.rs` | command line |
 | `packaging/macos/Info.plist` | the `Daub.app` property list, with the version filled in at release |
+| `packaging/linux/daub.desktop` | the desktop entry shipped in the Linux download |
+| `scripts/window-clipboard-test.py` | the clipboard test that drives a real window on Linux |
+| `demo/starry-night.json` | the drawing calls of the agent session in the README |
 | `scripts/bundle-macos.sh` | builds, signs (ad hoc) and zips `Daub.app` |
 | `.github/workflows/ci.yml` | build and test on every push |
 | `.github/workflows/release.yml` | the downloads for a `v*` tag |
@@ -54,10 +57,9 @@ eframe and egui 0.38 with the glow renderer give that:
   a 4K picture uploads a few kilobytes, not 33 MB.
 - egui is immediate mode, so the tool box, the option box and the colour box
   are drawn directly with rectangles, which is what a 1990s look needs.
-- glow over wgpu: the release binary is 6.4 MB on macOS and 9.3 MB on Linux,
-  the first frame comes in about 130 ms, and it runs under Xvfb with Mesa's
-  software OpenGL without Vulkan. wgpu would add several megabytes and start
-  slower.
+- glow over wgpu: the release binary is 6.5 MB on macOS and 10.1 MB on
+  Linux, and it runs under Xvfb with Mesa's software OpenGL without Vulkan.
+  wgpu would add several megabytes and start slower.
 
 Options that were dropped:
 
@@ -98,6 +100,48 @@ grey for pressed tool buttons, square corners and no shadows. The theme is
 forced to light for both egui styles, so the macOS dark mode does not reach
 into the window. Menu check marks are drawn as paths because the bundled font
 has no check glyph.
+
+Hover colours are split. egui applies one hover style to every widget, and
+the classic navy-and-white highlight made hovered radio buttons and check
+boxes in dialogs turn into white text on grey with the dot hidden. So the
+global style keeps hovered widgets dark on grey, and `menu_look` in
+`chrome.rs` switches on the navy highlight only inside menus and drop-down
+lists.
+
+The status bar shows hover text, such as a tool's hint or a swatch's colour,
+only while the pointer is on that thing: the text is collected anew each frame
+and the bar shows the previous frame's, so it clears one frame after the
+pointer leaves. Messages that should stay, such as what an agent just drew,
+use a separate field. Cursor coordinates clear when the pointer leaves the
+canvas.
+
+Escape closes an open menu first. Daub's own Escape shortcut (cancel a shape,
+drop a selection) is skipped while a menu or drop-down is open, because
+consuming the key would have kept it from egui's popup, and a dialog opened by
+a shortcut closes any open menu.
+
+### Clipboard
+
+eframe's `clipboard` feature turns Ctrl+C, Ctrl+X and Ctrl+V (Cmd on macOS)
+into `Copy`, `Cut` and `Paste` events; without it egui-winit swallowed Ctrl+V
+and sent nothing, so only Edit > Paste worked. Pictures go through `arboard`
+in `clip.rs`, which keeps one clipboard handle for the life of the app. On X11
+the copied data lives in the program that copied it, and dropping the handle
+after each copy lost the picture whenever no clipboard manager was running.
+Paste takes a picture from the system clipboard first; if the clipboard holds
+only text, Daub says so in the status bar instead of pasting an older picture;
+if the system clipboard cannot be read at all, it falls back to Daub's own last
+copy. A pasted picture lands at the top-left corner as a floating selection, as
+in Paint, and the canvas grows to fit a bigger one.
+
+### Opening files by drag and drop
+
+A picture dropped on the window opens after the usual save prompt
+(`After::OpenDropped`, with the path kept in `PaintApp::dropped` so `After`
+stays a small `Copy` enum). While a file is dragged over the window the status
+bar says so. `Daub.app` declares no document types yet: winit does not pass
+files opened from the Finder or the Dock to the app, so declaring them would
+offer an Open With entry that starts Daub with an empty canvas.
 
 ### macOS keyboard handling
 
@@ -200,6 +244,15 @@ and Hack for monospace, taken from `epaint_default_fonts`, the crate through
 which egui already embeds them for its own interface, so text works on a Linux
 system with no fonts installed. A test draws text with system fonts turned off.
 
+While the text tool is active, the font, size, bold, italic and underline
+controls sit in a small floating Fonts window, as in Paint, instead of a bar
+that pushed the canvas down by its height whenever the tool changed. Sizes
+come from a list, 8 to 72. A caret blinks at the insertion point, on for 0.53 s
+and off for 0.53 s, restarting on every key press. `text::caret` measures it
+with the same layout function that draws the text, so it lands where the next
+letter will. Underline is drawn per line under the glyphs, about a fourteenth
+of the size thick.
+
 ### Files
 
 PNG, JPEG (quality 92), BMP and GIF through the `image` crate with only those
@@ -246,6 +299,13 @@ model can check its own work at the pixel level.
   sockets, which Rust's standard library offers only on Unix, so on Windows
   they stop with a message that points to `daub --mcp`.
 - `daub script FILE.json`: replays an action list, in a window or headless.
+
+The `--connect` bridge copies bytes with a plain read, write and flush loop in
+each direction. It first used `std::io::copy`, which on Linux turns a copy
+from a pipe into a socket into `splice()`; with a client that sends one request
+and waits for its answer, the request sat in the pipe and the client waited
+forever. A test now sends requests one at a time through `--connect` and
+waits for each reply.
 
 ### The agent folder (`--root`)
 
@@ -319,7 +379,7 @@ binary once with an MCP `initialize` request as a smoke test, and packs:
 |---|---|
 | `daub-macos-arm64.zip` | `Daub.app`, built on an Apple silicon runner |
 | `daub-macos-x86_64.zip` | `Daub.app`, cross-built for Intel on the same runner |
-| `daub-linux-x86_64.tar.gz` | `daub`, `LICENSE`, `README.md`, built on Ubuntu 24.04 (glibc 2.39) |
+| `daub-linux-x86_64.tar.gz` | `daub`, `daub.desktop`, a 256x256 `daub.png` icon, `LICENSE`, `README.md`, built on Ubuntu 24.04 (glibc 2.39) |
 | `daub-windows-x86_64.zip` | `daub.exe`, `LICENSE`, `README.md` |
 
 The names carry no version, so `releases/latest/download/<asset>` links in the
@@ -356,14 +416,61 @@ another program.
   error results, a headless script that saves a PNG, and the agent folder over
   MCP (`--root`, the `~/Pictures/Daub` default with a temporary home folder,
   and scripts with and without `--root`).
-- The same 47 tests pass on macOS (arm64), on Ubuntu 24.04 (x86-64) and on
-  the Ubuntu CI runner; the Windows CI runner runs 43, without the four
-  symbolic-link tests.
+- `daub/tests/cli.rs` also sends MCP requests one at a time through
+  `--connect` to a `--listen` server and waits for each reply.
+- The same 48 tests pass on macOS (arm64) and on Ubuntu 24.04 (x86-64); the
+  Windows CI runner runs 43, without the four symbolic-link tests and the
+  socket test.
 - CI (`ci.yml`) builds and tests on Ubuntu and Windows on every push, and on
   macOS when the repository is public. On Ubuntu it also runs
-  `demo/scene.json` in a real window under Xvfb, checks that the picture saved
-  from the window is byte for byte the one the headless run saves, and that
-  the window screenshot is not blank.
+  `demo/starry-night.json` in a real window under Xvfb, checks that the
+  picture saved from the window is byte for byte the one the headless run
+  saves, and that the window screenshot is not blank. Then
+  `scripts/window-clipboard-test.py` drives the window with `xdotool`: it
+  selects a red block over MCP, presses Ctrl+C, checks with `xclip` that the X
+  clipboard offers `image/png`, presses Ctrl+V and reads the pasted pixel over
+  MCP, then puts an orange PNG on the clipboard from outside and checks that
+  Ctrl+V pastes it too.
+
+## Measurements
+
+Every number in the README, and how it was taken.
+
+| Number | Value | How |
+|---|---|---|
+| macOS download | 3,262,457 bytes (3.3 MB) | `scripts/bundle-macos.sh` on the release binary, the same script the release uses, then `stat` |
+| Linux download | 4,566,473 bytes (4.6 MB) | the release workflow's packaging steps run by hand on Ubuntu 24.04, then `stat` |
+| JS Paint 1.1.0 downloads | `jspaint-1.1.0-Mac-x64.zip` 106,359,425 bytes (106.4 MB), `JS-Paint-1.1.0-x64.AppImage` 112,708,088 bytes (112.7 MB) | asset sizes from the GitHub releases API for 1j01/jspaint, read on 23 December 2026; 1.1.0 (10 April 2026) was the latest release |
+| macOS binary | 6,470,992 bytes (6.5 MB) | `ls -l target/release/daub`, release profile (fat LTO, one codegen unit, strip, abort on panic), arm64 |
+| Linux binary | 10,124,624 bytes (10.1 MB) | the same on x86-64; `ldd` shows only libc, libm and libgcc_s, because X11, Wayland and OpenGL load at run time. The clipboard support added 0.8 MB, mostly the Wayland clipboard |
+| Flood fill, 3840x2160 | 7.5 ms exact and 19.1 ms with tolerance 24 on a blank canvas; 8.7 and 19.4 ms through a serpentine maze | `cargo run --release -p daub-core --example fill_bench`, median of 15 runs, on an Apple M4 Max shared with other work |
+
+Not quoted in the README because they move with the load of the machine:
+the time from launch to the first painted frame (`daub --startup-probe`,
+which prints the time the second frame starts and exits) had a median of
+301 ms over 11 runs on a shared AMD EPYC 7B13 at a load average of 43 under
+Xvfb with software OpenGL, and 131 ms on the Apple M4 Max for an earlier build.
+The idle window with a 640x480 picture used 125,544 KiB RSS and 74,071 KiB PSS
+on that Linux machine, 4 s after start.
+
+## Demo
+
+`demo/starry-night.gif` is a real agent session. Claude Sonnet was given one
+prompt (paint Van Gogh's The Starry Night "the way a gifted kid would in
+Windows 98 MS Paint", with the composition described in a few lines) and
+Daub's MCP server, `daub --mcp --headless --canvas 640x400`, and nothing else.
+It made 93 calls in 97 seconds: 89 drawing calls, three `get_canvas_png` calls
+to look at its work, and a `save`. The 89 drawing calls are
+`demo/starry-night.json`, unchanged and in order.
+
+For the GIF the same calls were sent through `daub --listen` into a live
+window on Linux, as a client named `claude-code`, at a drawing speed of
+1500 pixels per second, and the window was captured with `ffmpeg x11grab` at
+one screen pixel per canvas pixel. The GIF opens on the finished picture for
+0.6 s, so a still preview shows the result, then plays the 19 seconds of
+drawing three times faster and the last 2.6 seconds at normal speed, while the
+agent cursor fades. The strip above the window quotes the start of the prompt.
+`demo/starry-night.mp4` is the same clip.
 
 ## Originality
 

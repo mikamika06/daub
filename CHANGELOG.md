@@ -8,4 +8,6 @@ First release.
 - A built-in MCP server with 22 tools. `daub --mcp` draws live in a window; `--headless` runs without one; `--listen` and `--connect` let an agent draw in a window that is already open (macOS and Linux).
 - Agents open and save files only inside one folder: `~/Pictures/Daub`, or the folder given with `--root DIR`.
 - `daub script` replays a JSON list of actions, and `--record` turns it into an MP4.
-- Downloads for macOS (Apple silicon and Intel, as Daub.app), Linux x86-64 and Windows x86-64.
+- Copy and paste pictures with other apps (Ctrl+C, Ctrl+X, Ctrl+V; Cmd on macOS), and drop a picture on the window to open it.
+- The text tool's Fonts window floats over the canvas, with sizes 8 to 72, bold, italic, underline and a blinking caret.
+- Downloads for macOS (Apple silicon and Intel, as Daub.app), Linux x86-64 (with a desktop entry and icon) and Windows x86-64.
