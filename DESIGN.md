@@ -464,6 +464,11 @@ README keep working. The release notes are the tag's section of
 `CHANGELOG.md` followed by the SHA-256 of every asset, which is also uploaded
 as `SHA256SUMS.txt`.
 
+A tag such as `v0.1.0-rc.1` is a release candidate: the part before `-rc.`
+must match `Cargo.toml`, the notes come from the `0.1.0` section, and the
+release is marked as a pre-release, so `releases/latest` still points at the
+last full release.
+
 `Daub.app` is made by `scripts/bundle-macos.sh`: the binary goes to
 `Contents/MacOS/daub`, `examples/iconset.rs` draws the icon at the ten sizes
 of a macOS iconset, `iconutil` turns them into `Daub.icns`, the version goes
@@ -495,9 +500,16 @@ another program.
   and scripts with and without `--root`).
 - `daub/tests/cli.rs` also sends MCP requests one at a time through
   `--connect` to a `--listen` server and waits for each reply.
-- The same 48 tests pass on macOS (arm64) and on Ubuntu 24.04 (x86-64); the
-  Windows CI runner runs 43, without the four symbolic-link tests and the
+- `daub/src/recent.rs` has a unit test for the recent files order: newest
+  first, no duplicates, at most four.
+- The same 49 tests pass on macOS (arm64) and on Ubuntu 24.04 (x86-64); the
+  Windows CI runner runs 44, without the four symbolic-link tests and the
   socket test.
+- The Windows build (`x86_64-pc-windows-gnu`) was also run under Wine 9.0 on
+  Linux with Xvfb. Its headless script output for `demo/starry-night.json` has
+  the same pixels as the Linux one. In its window a line drawn with `xdotool`
+  was saved by Ctrl+S and removed by Ctrl+Z, Ctrl+Q closed an unchanged
+  picture, and on a changed one it asked "Save changes to q.png?".
 - CI (`ci.yml`) builds and tests on Ubuntu and Windows on every push, and on
   macOS when the repository is public. On Ubuntu it also runs
   `demo/starry-night.json` in a real window under Xvfb, checks that the

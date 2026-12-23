@@ -100,6 +100,7 @@ Rust 1.95 or newer (edition 2024). The repository pins 1.100.0 in
 cargo build --release          # target/release/daub
 cargo test                     # golden images per tool, MCP and script tests
 cargo run --release -p daub-core --example fill_bench
+scripts/build-web.sh           # web/pkg for the browser version (wasm-bindgen, wasm-opt)
 ```
 
 On Linux the binary loads X11 or Wayland and OpenGL at run time, which any

@@ -46,7 +46,8 @@ jobs:
       - name: Check that the tag matches the version
         run: |
           want="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)"
-          if [ "$GITHUB_REF_NAME" != "v$want" ]; then
+          base="${GITHUB_REF_NAME%%-rc.*}"
+          if [ "$base" != "v$want" ]; then
             echo "The tag $GITHUB_REF_NAME does not match version $want in Cargo.toml."
             exit 1
           fi
@@ -123,6 +124,7 @@ jobs:
       - name: Release notes with checksums
         run: |
           version="${GITHUB_REF_NAME#v}"
+          version="${version%%-rc.*}"
           (cd dist && sha256sum daub-* > SHA256SUMS.txt)
           awk -v head="## $version" '$0 == head {on = 1; next} /^## / {if (on) exit} on' CHANGELOG.md > changes.md
           if ! grep -q '[^[:space:]]' changes.md; then
@@ -144,5 +146,6 @@ jobs:
         with:
           name: Daub ${{ github.ref_name }}
           body_path: notes.md
+          prerelease: ${{ contains(github.ref_name, '-rc.') }}
           files: dist/*
           fail_on_unmatched_files: true
