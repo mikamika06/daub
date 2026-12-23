@@ -1,22 +1,39 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
+#![cfg_attr(target_arch = "wasm32", allow(dead_code))]
 
 mod app;
 mod chrome;
+#[cfg_attr(target_arch = "wasm32", path = "clip_web.rs")]
 mod clip;
 mod dialogs;
 mod icons;
+#[cfg(not(target_arch = "wasm32"))]
 mod mcp;
 mod recent;
+#[cfg(target_arch = "wasm32")]
+mod mcp {
+    pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+}
+#[cfg(target_arch = "wasm32")]
+mod web;
 
+#[cfg(not(target_arch = "wasm32"))]
 use app::{Command, GuiExec, Launch, PaintApp};
+#[cfg(not(target_arch = "wasm32"))]
 use daub_core::{Action, Editor, Reply, Root};
+#[cfg(not(target_arch = "wasm32"))]
 use mcp::{Confined, Exec};
+#[cfg(not(target_arch = "wasm32"))]
 use std::path::PathBuf;
+#[cfg(not(target_arch = "wasm32"))]
 use std::sync::mpsc::{self, Sender};
+#[cfg(not(target_arch = "wasm32"))]
 use std::sync::{Arc, Mutex, OnceLock};
 
+#[cfg(not(target_arch = "wasm32"))]
 struct LocalExec(Mutex<Editor>);
 
+#[cfg(not(target_arch = "wasm32"))]
 impl Exec for LocalExec {
     fn exec(&self, a: Action) -> Result<Reply, String> {
         let mut ed = self.0.lock().map_err(|_| "editor lock poisoned".to_string())?;
@@ -24,6 +41,7 @@ impl Exec for LocalExec {
     }
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 const USAGE: &str = "daub: classic Paint for macOS, Linux and Windows that an AI agent can draw in
 
 USAGE:
@@ -54,6 +72,7 @@ OTHER OPTIONS:
   --canvas WxH                 starting canvas size (default 640x480)
   --version, --help";
 
+#[cfg(not(target_arch = "wasm32"))]
 #[derive(Default)]
 struct Args {
     mcp: bool,
@@ -75,11 +94,13 @@ struct Args {
     root: Option<PathBuf>,
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 fn parse_wh(s: &str) -> Option<(f32, f32)> {
     let (a, b) = s.split_once(['x', 'X'])?;
     Some((a.trim().parse().ok()?, b.trim().parse().ok()?))
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 fn parse() -> Result<Args, String> {
     let raw: Vec<String> = std::env::args().skip(1).collect();
     let mut a = Args { fps: 30, ..Default::default() };
@@ -136,6 +157,7 @@ fn parse() -> Result<Args, String> {
     Ok(a)
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 #[cfg(target_os = "macos")]
 fn menu_hook() -> Option<eframe::EventLoopBuilderHook> {
     Some(Box::new(|b| {
@@ -144,11 +166,13 @@ fn menu_hook() -> Option<eframe::EventLoopBuilderHook> {
     }))
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 #[cfg(not(target_os = "macos"))]
 fn menu_hook() -> Option<eframe::EventLoopBuilderHook> {
     None
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 fn run_window(launch: Launch) -> Result<(), String> {
     let (w, h) = launch.size.unwrap_or((780.0, 640.0));
     let icon = daub_core::icon::app_icon(64);
@@ -172,6 +196,7 @@ fn run_window(launch: Launch) -> Result<(), String> {
     .map_err(|e| e.to_string())
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 fn wait_ctx(slot: &Arc<OnceLock<eframe::egui::Context>>) -> eframe::egui::Context {
     loop {
         if let Some(c) = slot.get() {
@@ -181,6 +206,7 @@ fn wait_ctx(slot: &Arc<OnceLock<eframe::egui::Context>>) -> eframe::egui::Contex
     }
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 fn send_wait(tx: &Sender<Command>, ctx: &eframe::egui::Context, make: impl FnOnce(Option<app::ReplyTx>) -> Command) -> Option<Result<Reply, String>> {
     let (rtx, rrx) = mpsc::channel();
     tx.send(make(Some(rtx))).ok()?;
@@ -188,6 +214,7 @@ fn send_wait(tx: &Sender<Command>, ctx: &eframe::egui::Context, make: impl FnOnc
     rrx.recv().ok()
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 #[cfg(all(windows, not(debug_assertions)))]
 fn attach_console() {
     #[link(name = "kernel32")]
@@ -203,9 +230,11 @@ fn attach_console() {
     }
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 #[cfg(not(all(windows, not(debug_assertions))))]
 fn attach_console() {}
 
+#[cfg(not(target_arch = "wasm32"))]
 fn main() {
     attach_console();
     let args = match parse() {
@@ -225,6 +254,12 @@ fn main() {
     std::process::exit(code);
 }
 
+#[cfg(target_arch = "wasm32")]
+fn main() {
+    web::start();
+}
+
+#[cfg(not(target_arch = "wasm32"))]
 fn real_main(args: Args) -> Result<(), String> {
     let root = Root::new(args.root.clone().unwrap_or_else(daub_core::sandbox::default_agent_dir));
     let script_root = args.root.as_ref().map(|_| root.clone());

@@ -10,4 +10,6 @@ First release.
 - `daub script` replays a JSON list of actions, and `--record` turns it into an MP4.
 - Copy and paste pictures with other apps (Ctrl+C, Ctrl+X, Ctrl+V; Cmd on macOS), drop a picture on the window to open it, and reopen the last four pictures from the File menu.
 - The text tool's Fonts window floats over the canvas, with sizes 8 to 72, bold, italic, underline and a blinking caret.
+- Edit Colors has the 48 basic colours of the classic colour picker.
 - Downloads for macOS (Apple silicon and Intel, as Daub.app), Linux x86-64 (with a desktop entry and icon) and Windows x86-64.
+- A browser build that replays the Starry Night session and then lets you draw.

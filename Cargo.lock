@@ -403,8 +403,13 @@ dependencies = [
  "daub-core",
  "eframe",
  "image",
+ "js-sys",
  "rfd",
  "serde_json",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+ "web-time",
  "winit",
 ]
 

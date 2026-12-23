@@ -37,13 +37,18 @@ The repository is a Cargo workspace with two crates.
 | `daub/src/mcp.rs` | MCP over stdio, the local socket and the stdio bridge |
 | `daub/src/main.rs` | command line |
 | `daub/src/recent.rs` | the recent files list |
+| `daub/src/web.rs` | the browser build: start-up, replay, file picker, downloads |
+| `daub/src/clip_web.rs` | the clipboard in the browser build |
 | `packaging/macos/Info.plist` | the `Daub.app` property list, with the version filled in at release |
 | `packaging/linux/daub.desktop` | the desktop entry shipped in the Linux download |
 | `scripts/window-clipboard-test.py` | the clipboard test that drives a real window on Linux |
 | `demo/starry-night.json` | the drawing calls of the agent session in the README |
 | `scripts/bundle-macos.sh` | builds, signs (ad hoc) and zips `Daub.app` |
+| `scripts/build-web.sh` | builds `web/pkg` for the browser |
+| `web/index.html` | the page that hosts the browser build |
 | `.github/workflows/ci.yml` | build and test on every push |
 | `.github/workflows/release.yml` | the downloads for a `v*` tag |
+| `.github/workflows/pages.yml` | puts the browser build on GitHub Pages |
 
 ## GUI choice: egui through eframe, with the glow (OpenGL) renderer
 
@@ -376,6 +381,70 @@ The same code builds for Windows (x86-64, MSVC). The differences:
 - The window has not been tried on a Windows desktop. CI builds and runs every
   test on Windows; the window test runs only on Linux, because the Windows
   runner has no OpenGL 2 driver.
+
+## Web build
+
+The same app runs in a browser, so it can be tried without a download. It is
+the `daub` crate built for `wasm32-unknown-unknown` with eframe's web runner
+and the same glow renderer (WebGL). `scripts/build-web.sh` builds it with the
+`web` cargo profile (release with `opt-level = "z"`; the native release profile
+is unchanged), runs `wasm-bindgen --target web` and then `wasm-opt -Oz`, and
+writes `web/pkg/`. `web/index.html` is one header line and a canvas. Serve
+`web/` with any static file server. `.github/workflows/pages.yml` deploys it to
+GitHub Pages on a push to `main`.
+
+### What is gated
+
+| Native | In the browser |
+|---|---|
+| command line, window options, script mode (`main.rs`) | `web.rs` starts `WebRunner` on the page's canvas |
+| `mcp.rs`, Unix sockets, the agent folder | not built; agents cannot connect to the page |
+| `clip.rs` on arboard | `clip_web.rs`; copy and paste of pictures work inside the page |
+| `rfd` file dialogs, `std::fs` | File > Open and Paste From use an `<input type="file">`; Save and Copy To download a PNG |
+| ffmpeg recorder and its thread | an empty stand-in |
+| `std::time::Instant` | `web_time::Instant` |
+| system fonts (`fontdb` with `fs`, `memmap`, `fontconfig`) | the fonts built into the binary |
+| recent files (`recent.rs`) | not listed; the page has no file paths |
+
+The browser menu has no Save As and no Exit. The system clipboard of a page
+cannot hand a picture back synchronously, so a copy keeps the picture inside
+the app and writes the text `Daub picture` to the system clipboard. That makes
+the browser raise a paste event on the next paste. Pictures copied in other
+programs cannot be pasted in; drop the file on the page or use Paste From.
+The browser keeps some shortcuts for itself, such as Ctrl+N and Ctrl+W.
+
+### Replay
+
+On load, the actions of `demo/starry-night.json` (built in with `include_str!`)
+are queued on the same channel that script mode uses, under the agent name
+`claude-code`, on a 640x400 canvas at 1500 pixels per second. It takes about
+20 seconds, and the header line says so. A click or a key press during the
+replay sets the speed to zero and ends the current stroke, so the rest of the
+queue is drawn in the next frame (`PaintApp::hurry`). When the queue is empty
+the header and the status bar change to "Your turn: pick a tool and draw."
+
+### Size
+
+| `daub_bg.wasm` | bytes |
+|---|---|
+| after `wasm-opt -Oz` | 3,986,617 |
+| gzip -9 | 1,679,690 |
+
+### How it was checked
+
+Headless Chromium driven by Playwright against a local server, with WebGL in
+software. The replay ran to the end with no console errors. A pencil line drawn
+with mouse events changed the canvas and Ctrl+Z restored it pixel for pixel.
+Copy, Invert Colors and Paste brought the original pixels back. A click 2.5
+seconds into the replay finished the painting in the next frame and the next
+drag drew on it. Save downloaded
+a 640x400 PNG and Open loaded it again through the file picker. The first
+painted frame came 59 to 409 ms after navigation, without network delay. On a
+390x844 screen at scale factor 3 the interface draws at its normal size and the
+canvas scrolls, so only the left part of the picture is visible at once.
+Chromium's device emulation reports the wrong backing size for a scaled canvas,
+so use `--force-device-scale-factor` for phone screenshots. Real phones,
+Firefox, Safari, drag and drop and Paste From have not been tried.
 
 ## Releases
 

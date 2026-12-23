@@ -403,11 +403,15 @@ impl PaintApp {
                             }
                         });
                         ui.add_space(4.0);
-                        match &self.socket {
-                            Some(p) => ui.label(format!("This window also accepts agents on the socket {}.\nConnect with: daub --connect", p.display())),
-                            None => ui.label("To let an agent draw in this window, start Daub with --listen,\nthen point the agent at: daub --connect"),
-                        };
-                        ui.label(format!("Agents open and save pictures only in {}.\nStart Daub with --root DIR to choose another folder.", self.root.display()));
+                        if cfg!(target_arch = "wasm32") {
+                            ui.label("Agents draw in the downloaded app. This page only replays one recorded session.");
+                        } else {
+                            match &self.socket {
+                                Some(p) => ui.label(format!("This window also accepts agents on the socket {}.\nConnect with: daub --connect", p.display())),
+                                None => ui.label("To let an agent draw in this window, start Daub with --listen,\nthen point the agent at: daub --connect"),
+                            };
+                            ui.label(format!("Agents open and save pictures only in {}.\nStart Daub with --root DIR to choose another folder.", self.root.display()));
+                        }
                         if let Some(n) = &self.agent_name {
                             ui.label(format!("Connected now: {n}"));
                         }

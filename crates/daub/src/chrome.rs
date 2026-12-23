@@ -119,25 +119,27 @@ impl PaintApp {
                 if item(ui, "Save", k(CMD, Key::S)) {
                     self.save();
                 }
-                if item(ui, "Save As…", k(CMD | Modifiers::SHIFT, Key::S)) {
-                    self.save_as();
-                }
-                if !self.recent.is_empty() {
-                    ui.separator();
-                    let mut pick = None;
-                    for (i, p) in self.recent.iter().enumerate() {
-                        let name = p.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| p.display().to_string());
-                        if item(ui, &format!("{} {name}", i + 1), None) {
-                            pick = Some(p.clone());
+                if !cfg!(target_arch = "wasm32") {
+                    if item(ui, "Save As…", k(CMD | Modifiers::SHIFT, Key::S)) {
+                        self.save_as();
+                    }
+                    if !self.recent.is_empty() {
+                        ui.separator();
+                        let mut pick = None;
+                        for (i, p) in self.recent.iter().enumerate() {
+                            let name = p.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| p.display().to_string());
+                            if item(ui, &format!("{} {name}", i + 1), None) {
+                                pick = Some(p.clone());
+                            }
+                        }
+                        if let Some(p) = pick {
+                            self.open_later(p);
                         }
                     }
-                    if let Some(p) = pick {
-                        self.open_later(p);
+                    ui.separator();
+                    if item(ui, "Exit", k(CMD, Key::Q)) {
+                        ctx.send_viewport_cmd(egui::ViewportCommand::Close);
                     }
-                }
-                ui.separator();
-                if item(ui, "Exit", k(CMD, Key::Q)) {
-                    ctx.send_viewport_cmd(egui::ViewportCommand::Close);
                 }
             });
             ui.menu_button("Edit", |ui| {
