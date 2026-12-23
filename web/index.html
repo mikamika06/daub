@@ -4,18 +4,36 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Daub: MS Paint for Mac and Linux, in your browser</title>
+<meta name="description" content="MS Paint for Mac and Linux, in your browser: Daub's 16 classic tools and 28-colour palette. The desktop app is a 3.3 MB download that AI agents can draw in.">
+<link rel="canonical" href="https://mikamika06.github.io/daub/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Daub">
+<meta property="og:title" content="Daub: MS Paint for Mac and Linux">
+<meta property="og:description" content="MS Paint for Mac and Linux, in your browser: Daub's 16 classic tools and 28-colour palette. The desktop app is a 3.3 MB download that AI agents can draw in.">
+<meta property="og:url" content="https://mikamika06.github.io/daub/">
+<meta property="og:image" content="https://mikamika06.github.io/daub/social-preview.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="Daub, a Windows 98 style Paint window in which Claude painted The Starry Night through Daub's MCP server">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Daub: MS Paint for Mac and Linux">
+<meta name="twitter:description" content="MS Paint for Mac and Linux, in your browser: Daub's 16 classic tools and 28-colour palette. The desktop app is a 3.3 MB download that AI agents can draw in.">
+<meta name="twitter:image" content="https://mikamika06.github.io/daub/social-preview.png">
+<meta name="twitter:image:alt" content="Daub, a Windows 98 style Paint window in which Claude painted The Starry Night through Daub's MCP server">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Daub","description":"Daub is MS Paint for Mac and Linux: a native app with classic Paint's 16 tools and 28-colour palette, a 3.3 MB download, with a built-in MCP server that lets AI agents draw.","applicationCategory":"MultimediaApplication","operatingSystem":"macOS 11 or newer, Linux, Windows","softwareVersion":"0.1.0","fileSize":"3.3 MB","downloadUrl":"https://github.com/mikamika06/daub/releases/latest","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"isAccessibleForFree":true,"license":"https://github.com/mikamika06/daub/blob/main/LICENSE","codeRepository":"https://github.com/mikamika06/daub","sameAs":["https://github.com/mikamika06/daub"],"url":"https://mikamika06.github.io/daub/","image":"https://mikamika06.github.io/daub/social-preview.png","screenshot":"https://raw.githubusercontent.com/mikamika06/daub/main/demo/zoom-grid.png","author":{"@type":"Person","name":"mikamika06","url":"https://github.com/mikamika06"}}</script>
 <link rel="icon" href="data:,">
 <style>
 html, body { margin: 0; height: 100%; overflow: hidden; background: #c0c0c0; }
 body { display: flex; flex-direction: column; height: 100dvh; }
 header { padding: 4px 8px; border-bottom: 1px solid #808080; box-shadow: 0 1px 0 #fff; margin-bottom: 1px; font: 13px/18px Tahoma, Verdana, sans-serif; color: #000; }
 header a { color: #000080; margin-left: 10px; }
+header h1 { display: inline; font: inherit; margin: 0; }
 main { flex: 1; min-height: 0; }
 canvas { display: block; width: 100%; height: 100%; touch-action: none; }
 </style>
 </head>
 <body>
-<header>Daub: MS Paint for Mac and Linux, running here in your browser. <span id="hint">Claude is painting The Starry Night through Daub's MCP server; click to skip.</span> <a href="https://github.com/mikamika06/daub/releases/latest">Download</a> <a href="https://github.com/mikamika06/daub">Source</a></header>
+<header><h1>Daub: MS Paint for Mac and Linux</h1>, running here in your browser. <span id="hint">Claude is painting The Starry Night through Daub's MCP server; click to skip.</span> <a href="https://github.com/mikamika06/daub/releases/latest">Download</a> <a href="https://github.com/mikamika06/daub">Source</a></header>
 <main><canvas id="daub"></canvas></main>
 <script type="module">
 import init from "./pkg/daub.js";

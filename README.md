@@ -1,4 +1,4 @@
-# Daub
+# Daub, a native MS Paint for Mac and Linux
 
 **MS Paint for Mac and Linux, and your AI agent can draw in it.** A 3.3 MB download, where the Mac app of JS Paint, the best-known Paint clone, is 106 MB. One binary, no Electron, MIT licensed.
 
@@ -20,9 +20,9 @@ Claude Sonnet painted this in 97 seconds through Daub's built-in MCP server, in 
 - **Windows**, x86-64: [daub-windows-x86_64.zip](https://github.com/mikamika06/daub/releases/latest/download/daub-windows-x86_64.zip). Unzip and run `daub.exe`.
 - **From source**, with Rust 1.95 or newer: `cargo install --locked --git https://github.com/mikamika06/daub daub`
 
-## Why
+## Is there MS Paint for Mac or Linux?
 
-MS Paint is Windows-only. On a Mac or a Linux desktop the usual answer is JS Paint, a faithful remake that runs at jspaint.app or as a desktop app built on Electron. Daub is one small binary instead:
+Not from Microsoft: MS Paint is Windows-only. On a Mac or a Linux desktop the usual answer is JS Paint, a faithful remake that runs at jspaint.app or as a desktop app built on Electron. Daub is one small binary instead:
 
 | | Daub 0.1.0 | JS Paint 1.1.0 desktop app |
 |---|---|---|
