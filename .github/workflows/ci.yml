@@ -29,7 +29,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends fonts-dejavu-core xvfb xauth libgl1-mesa-dri libegl1 libglx-mesa0 libxkbcommon-x11-0 libxcursor1 libxi6 libxrandr2
+          sudo apt-get install -y --no-install-recommends fonts-dejavu-core xvfb xauth libgl1-mesa-dri libegl1 libglx-mesa0 libxkbcommon-x11-0 libxcursor1 libxi6 libxrandr2 xdotool xclip
 
       - name: Rust toolchain from rust-toolchain.toml
         run: rustup toolchain install "$(sed -n 's/^channel = "\(.*\)"/\1/p' rust-toolchain.toml)" --profile minimal
@@ -51,6 +51,10 @@ jobs:
           timeout 300 xvfb-run -a -s "-screen 0 1280x1024x24" target/debug/daub script demo/starry-night.json --instant --size 800x560 --out "$out/window.png" --screenshot "$out/screen.png" --exit
           cmp "$out/headless.png" "$out/window.png"
           test "$(wc -c < "$out/screen.png")" -gt 20000
+
+      - name: Clipboard window test under Xvfb
+        if: runner.os == 'Linux'
+        run: timeout 300 xvfb-run -a -s "-screen 0 1280x1024x24" python3 scripts/window-clipboard-test.py target/debug/daub
 
       - name: Window test on Windows
         if: runner.os == 'Windows'
