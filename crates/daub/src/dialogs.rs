@@ -76,6 +76,39 @@ fn buttons(ui: &mut egui::Ui, ok: &str) -> Outcome {
     out
 }
 
+const BASIC_COLORS: [u32; 48] = [
+    0xff8080, 0xffff80, 0x80ff80, 0x00ff80, 0x80ffff, 0x0080ff, 0xff80c0, 0xff80ff,
+    0xff0000, 0xffff00, 0x80ff00, 0x00ff40, 0x00ffff, 0x0080c0, 0x8080c0, 0xff00ff,
+    0x804040, 0xff8040, 0x00ff00, 0x008080, 0x004080, 0x8080ff, 0x800040, 0xff0080,
+    0x800000, 0xff8000, 0x008000, 0x008040, 0x0000ff, 0x0000a0, 0x800080, 0x8000ff,
+    0x400000, 0x804000, 0x004000, 0x004040, 0x000080, 0x000040, 0x400040, 0x400080,
+    0x000000, 0x808000, 0x808040, 0x808080, 0x408080, 0xc0c0c0, 0x400040, 0xffffff,
+];
+
+fn basic_colors(ui: &mut egui::Ui, current: Rgba) -> Option<Rgba> {
+    let mut picked = None;
+    ui.vertical(|ui| {
+        ui.label("Basic colors:");
+        ui.add_space(2.0);
+        let (grid, _) = ui.allocate_exact_size(vec2(8.0 * 22.0, 6.0 * 18.0), Sense::hover());
+        let p = ui.painter().clone();
+        for (i, &x) in BASIC_COLORS.iter().enumerate() {
+            let c = rgb((x >> 16) as u8, (x >> 8) as u8, x as u8);
+            let cell = egui::Rect::from_min_size(grid.min + vec2((i % 8) as f32 * 22.0, (i / 8) as f32 * 18.0), vec2(20.0, 16.0));
+            let r = cell.shrink(2.0);
+            p.rect_filled(r, 0.0, c32(c));
+            p.rect_stroke(r, 0.0, Stroke::new(1.0, Color32::from_gray(128)), egui::StrokeKind::Outside);
+            if c == current {
+                p.rect_stroke(cell, 0.0, Stroke::new(1.0, DARK), egui::StrokeKind::Inside);
+            }
+            if ui.interact(cell, ui.scope_id().with(("basic-color", i)), Sense::click()).clicked() {
+                picked = Some(c);
+            }
+        }
+    });
+    picked
+}
+
 fn hs_field(ui: &mut egui::Ui, h: &mut f32, s: &mut f32, v: f32) -> bool {
     let size = vec2(200.0, 140.0);
     let (r, resp) = ui.allocate_exact_size(size, Sense::click_and_drag());
@@ -266,6 +299,14 @@ impl PaintApp {
                     Dialog::EditColors { h, s, v, slot, hex } => {
                         let mut changed = false;
                         ui.horizontal(|ui| {
+                            if let Some(c) = basic_colors(ui, hsv_to_rgb(*h, *s, *v)) {
+                                let (a, b2, c2) = rgb_to_hsv(c);
+                                *h = a;
+                                *s = b2;
+                                *v = c2;
+                                changed = true;
+                            }
+                            ui.add_space(10.0);
                             changed |= hs_field(ui, h, s, *v);
                             ui.add_space(4.0);
                             changed |= v_slider(ui, *h, *s, v);
