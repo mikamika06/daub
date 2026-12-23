@@ -218,6 +218,9 @@ pub struct PaintApp {
     pub allow_close: bool,
     quit_now: bool,
     pub status: String,
+    pub hover_status: Option<String>,
+    pub shown_hover: Option<String>,
+    dropped: Option<PathBuf>,
     last_time: f64,
     pub caret_t0: f64,
 }
@@ -294,6 +297,9 @@ impl PaintApp {
             quit_now: false,
             status,
             caret_t0: 0.0,
+            hover_status: None,
+            shown_hover: None,
+            dropped: None,
             last_time: 0.0,
         }
     }
@@ -684,6 +690,9 @@ impl PaintApp {
                 _ => {}
             }
         }
+        if !hovered && self.press.is_none() && self.resize.is_none() {
+            self.hover_px = None;
+        }
         if self.press.is_some() && !any_down {
             let px = self.hover_px.unwrap_or((0, 0));
             self.finish_press(px, Mods::default(), &ctx);
@@ -820,7 +829,7 @@ impl PaintApp {
                 self.ed.delete_selection();
             }
         }
-        if sc(ctx, Modifiers::NONE, Key::Escape) {
+        if !egui::Popup::is_any_open(ctx) && sc(ctx, Modifiers::NONE, Key::Escape) {
             if typing {
                 self.ed.commit_text();
             } else if self.ed.busy() {
@@ -904,6 +913,11 @@ impl PaintApp {
                 self.ed.new_image(w, h, daub_core::color::WHITE);
             }
             After::Open => self.open(),
+            After::OpenDropped => {
+                if let Some(p) = self.dropped.take() {
+                    self.open_path(p);
+                }
+            }
             After::Quit => {
                 self.allow_close = true;
                 self.quit_now = true;
@@ -912,15 +926,19 @@ impl PaintApp {
     }
 
     pub fn open(&mut self) {
-        let picked = rfd::FileDialog::new().add_filter("Pictures", &["png", "jpg", "jpeg", "bmp", "gif"]).add_filter("All files", &["*"]).pick_file();
+        let picked = rfd::FileDialog::new().set_title("Open").add_filter("Pictures", &["png", "jpg", "jpeg", "bmp", "gif"]).add_filter("All files", &["*"]).pick_file();
         if let Some(p) = picked {
-            match daub_core::io::load(&p) {
-                Ok(c) => {
-                    self.ed.load(c, Some(p));
-                    self.zoom = 1;
-                }
-                Err(e) => self.dialog = Some(Dialog::Message("Open".into(), e)),
+            self.open_path(p);
+        }
+    }
+
+    pub fn open_path(&mut self, p: PathBuf) {
+        match daub_core::io::load(&p) {
+            Ok(c) => {
+                self.ed.load(c, Some(p));
+                self.zoom = 1;
             }
+            Err(e) => self.dialog = Some(Dialog::Message("Open".into(), e)),
         }
     }
 
@@ -933,7 +951,7 @@ impl PaintApp {
 
     pub fn save_as(&mut self) -> bool {
         let name = self.ed.path.as_ref().and_then(|p| p.file_name()).map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| "untitled.png".into());
-        let picked = rfd::FileDialog::new().set_file_name(name).add_filter("PNG", &["png"]).add_filter("JPEG", &["jpg", "jpeg"]).add_filter("Bitmap", &["bmp"]).add_filter("GIF", &["gif"]).save_file();
+        let picked = rfd::FileDialog::new().set_title("Save As").set_file_name(name).add_filter("PNG", &["png"]).add_filter("JPEG", &["jpg", "jpeg"]).add_filter("Bitmap", &["bmp"]).add_filter("GIF", &["gif"]).save_file();
         match picked {
             Some(mut p) => {
                 if daub_core::io::Format::from_path(&p).is_none() {
@@ -961,7 +979,7 @@ impl PaintApp {
 
     pub fn copy_to(&mut self) {
         let Some(c) = self.ed.copy_selection() else { return };
-        if let Some(mut p) = rfd::FileDialog::new().set_file_name("selection.png").save_file() {
+        if let Some(mut p) = rfd::FileDialog::new().set_title("Copy To").set_file_name("selection.png").save_file() {
             if daub_core::io::Format::from_path(&p).is_none() {
                 p.set_extension("png");
             }
@@ -972,10 +990,23 @@ impl PaintApp {
     }
 
     pub fn paste_from(&mut self) {
-        if let Some(p) = rfd::FileDialog::new().add_filter("Pictures", &["png", "jpg", "jpeg", "bmp", "gif"]).pick_file() {
+        if let Some(p) = rfd::FileDialog::new().set_title("Paste From").add_filter("Pictures", &["png", "jpg", "jpeg", "bmp", "gif"]).pick_file() {
             match daub_core::io::load(&p) {
                 Ok(c) => self.paste_canvas(c),
                 Err(e) => self.dialog = Some(Dialog::Message("Paste From".into(), e)),
+            }
+        }
+    }
+
+    fn file_drop(&mut self, ctx: &egui::Context) {
+        let (hovering, dropped) = ctx.input(|i| (!i.raw.hovered_files.is_empty(), i.raw.dropped_files.iter().map(|f| f.path().to_path_buf()).find(|p| !p.as_os_str().is_empty())));
+        if hovering {
+            self.hover_status = Some("Drop the picture to open it.".into());
+        }
+        if let Some(p) = dropped {
+            if self.dialog.is_none() && self.anim.is_none() {
+                self.dropped = Some(p);
+                self.guard(After::OpenDropped);
             }
         }
     }
@@ -1070,6 +1101,8 @@ impl eframe::App for PaintApp {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
         self.frame_no += 1;
+        self.shown_hover = self.hover_status.take();
+        let had_dialog = self.dialog.is_some();
         if self.probe && self.frame_no == 2 {
             let ms = self.start.elapsed().as_secs_f64() * 1000.0;
             let unix = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs_f64()).unwrap_or(0.0);
@@ -1082,6 +1115,7 @@ impl eframe::App for PaintApp {
         }
         self.pump(&ctx);
         self.shortcuts(&ctx);
+        self.file_drop(&ctx);
         if ctx.input(|i| i.viewport().close_requested()) && !self.allow_close && self.ed.modified() && !self.agent_mode && self.recorder.is_none() {
             ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
             self.dialog = Some(Dialog::Confirm(After::Quit));
@@ -1101,6 +1135,12 @@ impl eframe::App for PaintApp {
             self.fonts_window(&ctx);
         }
         self.dialogs(&ctx);
+        if !had_dialog && self.dialog.is_some() {
+            egui::Popup::close_all(&ctx);
+        }
+        if self.hover_status != self.shown_hover {
+            ctx.request_repaint();
+        }
         if std::mem::take(&mut self.quit_now) {
             ctx.send_viewport_cmd(egui::ViewportCommand::Close);
         }

@@ -7,6 +7,7 @@ use eframe::egui::{self, Color32, Sense, Stroke, pos2, vec2};
 pub enum After {
     New,
     Open,
+    OpenDropped,
     Quit,
 }
 

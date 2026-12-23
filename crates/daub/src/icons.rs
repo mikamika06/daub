@@ -253,6 +253,10 @@ pub fn tool_icon(t: Tool) -> Vec<Rgba> {
         Tool::Rect => drawn(|c| raster::render_shape(c, ShapeKind::Rect, Rect::new(1, 3, 15, 13), Some((k, 1)), None)),
         Tool::Polygon => drawn(|c| raster::render_polygon(c, &[(2, 4), (8, 2), (14, 6), (11, 13), (6, 9), (2, 12)], Some((k, 1)), None)),
         Tool::Ellipse => drawn(|c| raster::render_shape(c, ShapeKind::Ellipse, Rect::new(1, 3, 15, 13), Some((k, 1)), None)),
-        Tool::RoundRect => drawn(|c| raster::render_shape(c, ShapeKind::RoundRect, Rect::new(1, 3, 15, 13), Some((k, 1)), None)),
+        Tool::RoundRect => drawn(|c| {
+            for (a, b) in [((3, 3), (12, 3)), ((3, 12), (12, 12)), ((1, 5), (1, 10)), ((14, 5), (14, 10)), ((2, 4), (2, 4)), ((13, 4), (13, 4)), ((2, 11), (2, 11)), ((13, 11), (13, 11))] {
+                raster::line(c, a, b, 1, k);
+            }
+        }),
     }
 }

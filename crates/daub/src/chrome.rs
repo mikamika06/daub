@@ -272,7 +272,7 @@ impl PaintApp {
                 self.select_tool(*t);
             }
             if resp.hovered() {
-                self.status = t.hint().to_string();
+                self.hover_status = Some(t.hint().to_string());
             }
         }
         let ob = Rect::from_min_size(top + vec2(3.0, 8.0 * 25.0 + 6.0), vec2(44.0, 68.0));
@@ -463,7 +463,7 @@ impl PaintApp {
             }
             if resp.hovered() {
                 let c = self.ed.palette[i];
-                self.status = format!("{}: click for primary, right-click for secondary, double-click to edit", daub_core::color::to_hex(c));
+                self.hover_status = Some(format!("{}: click for primary, right-click for secondary, double-click to edit", daub_core::color::to_hex(c)));
             }
         }
     }
@@ -481,7 +481,11 @@ impl PaintApp {
             p.rect_stroke(r, 0.0, Stroke::new(1.0, SHADOW), egui::StrokeKind::Inside);
         }
         let font = egui::FontId::proportional(12.0);
-        let text = if self.status.is_empty() { self.ed.tool.hint().to_string() } else { self.status.clone() };
+        let text = match &self.shown_hover {
+            Some(h) => h.clone(),
+            None if self.status.is_empty() => self.ed.tool.hint().to_string(),
+            None => self.status.clone(),
+        };
         let clip = p.with_clip_rect(r1.shrink(2.0));
         clip.text(pos2(r1.min.x + 5.0, r1.center().y), egui::Align2::LEFT_CENTER, text, font.clone(), DARK);
         if let Some((x, y)) = self.hover_px {
@@ -507,7 +511,7 @@ impl PaintApp {
         let at = pos2((screen.right() - width - 14.0).max(screen.left() + 64.0), screen.top() + 30.0);
         let mut close = false;
         egui::Window::new("Fonts")
-            .id(egui::Id::new("daub-fonts"))
+            .id(egui::Id::unique("daub-fonts"))
             .title_bar(false)
             .resizable(false)
             .collapsible(false)
@@ -521,7 +525,7 @@ impl PaintApp {
                 fill(p, bar, NAVY);
                 p.text(pos2(bar.min.x + 5.0, bar.center().y), egui::Align2::LEFT_CENTER, "Fonts", egui::FontId::proportional(12.0), HI);
                 let xr = Rect::from_min_size(pos2(bar.max.x - 16.0, bar.min.y + 2.0), vec2(14.0, 14.0));
-                let xresp = ui.interact(xr, egui::Id::new("daub-fonts-close"), Sense::click());
+                let xresp = ui.interact(xr, egui::Id::unique("daub-fonts-close"), Sense::click());
                 fill(p, xr, FACE);
                 bevel(p, xr, !xresp.is_pointer_button_down_on());
                 let c = xr.center();
