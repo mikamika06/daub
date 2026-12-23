@@ -34,7 +34,7 @@ MS Paint is Windows-only. On a Mac or a Linux desktop the usual answer is JS Pai
 - 6.5 MB binary on macOS arm64.
 - 7.5 ms (19.1 ms with colour tolerance) to flood-fill a 3840x2160 picture on an Apple M4 Max.
 - All 16 classic tools, the 28-colour palette, 200 steps of undo, PNG, JPEG, BMP and GIF, and a pixel grid at up to 1600%.
-- Copy and paste pictures to and from other apps, and drop a picture on the window to open it.
+- Copy and paste pictures to and from other apps, drop a picture on the window to open it, and reopen recent pictures from the File menu.
 
 How each number was measured is in [DESIGN.md](DESIGN.md#measurements).
 

@@ -220,7 +220,8 @@ pub struct PaintApp {
     pub status: String,
     pub hover_status: Option<String>,
     pub shown_hover: Option<String>,
-    dropped: Option<PathBuf>,
+    pending_open: Option<PathBuf>,
+    pub recent: Vec<PathBuf>,
     last_time: f64,
     pub caret_t0: f64,
 }
@@ -247,9 +248,15 @@ impl PaintApp {
         let (cw, ch) = l.canvas.unwrap_or((640, 480));
         let mut ed = Editor::new(cw, ch);
         let mut status = String::new();
+        let mut recent = crate::recent::load();
         if let Some(p) = &l.file {
             match daub_core::io::load(p) {
-                Ok(c) => ed.load(c, Some(p.clone())),
+                Ok(c) => {
+                    ed.load(c, Some(p.clone()));
+                    if !l.agent_mode {
+                        crate::recent::remember(&mut recent, p);
+                    }
+                }
                 Err(e) => status = e,
             }
         }
@@ -299,7 +306,8 @@ impl PaintApp {
             caret_t0: 0.0,
             hover_status: None,
             shown_hover: None,
-            dropped: None,
+            pending_open: None,
+            recent,
             last_time: 0.0,
         }
     }
@@ -913,8 +921,8 @@ impl PaintApp {
                 self.ed.new_image(w, h, daub_core::color::WHITE);
             }
             After::Open => self.open(),
-            After::OpenDropped => {
-                if let Some(p) = self.dropped.take() {
+            After::OpenPending => {
+                if let Some(p) = self.pending_open.take() {
                     self.open_path(p);
                 }
             }
@@ -932,13 +940,24 @@ impl PaintApp {
         }
     }
 
+    pub fn open_later(&mut self, p: PathBuf) {
+        self.pending_open = Some(p);
+        self.guard(After::OpenPending);
+    }
+
     pub fn open_path(&mut self, p: PathBuf) {
         match daub_core::io::load(&p) {
             Ok(c) => {
+                crate::recent::remember(&mut self.recent, &p);
                 self.ed.load(c, Some(p));
                 self.zoom = 1;
             }
-            Err(e) => self.dialog = Some(Dialog::Message("Open".into(), e)),
+            Err(e) => {
+                if !p.exists() {
+                    crate::recent::forget(&mut self.recent, &p);
+                }
+                self.dialog = Some(Dialog::Message("Open".into(), e));
+            }
         }
     }
 
@@ -967,6 +986,7 @@ impl PaintApp {
         self.ed.finish_interaction();
         match daub_core::io::save(&self.ed.flattened(), &p) {
             Ok(()) => {
+                crate::recent::remember(&mut self.recent, &p);
                 self.ed.mark_saved(p);
                 true
             }
@@ -1005,8 +1025,7 @@ impl PaintApp {
         }
         if let Some(p) = dropped {
             if self.dialog.is_none() && self.anim.is_none() {
-                self.dropped = Some(p);
-                self.guard(After::OpenDropped);
+                self.open_later(p);
             }
         }
     }

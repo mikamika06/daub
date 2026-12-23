@@ -36,6 +36,7 @@ The repository is a Cargo workspace with two crates.
 | `daub/src/icons.rs` | the tool icons, drawn for Daub |
 | `daub/src/mcp.rs` | MCP over stdio, the local socket and the stdio bridge |
 | `daub/src/main.rs` | command line |
+| `daub/src/recent.rs` | the recent files list |
 | `packaging/macos/Info.plist` | the `Daub.app` property list, with the version filled in at release |
 | `packaging/linux/daub.desktop` | the desktop entry shipped in the Linux download |
 | `scripts/window-clipboard-test.py` | the clipboard test that drives a real window on Linux |
@@ -134,12 +135,19 @@ if the system clipboard cannot be read at all, it falls back to Daub's own last
 copy. A pasted picture lands at the top-left corner as a floating selection, as
 in Paint, and the canvas grows to fit a bigger one.
 
-### Opening files by drag and drop
+### Opening files by drag and drop, and recent files
 
-A picture dropped on the window opens after the usual save prompt
-(`After::OpenDropped`, with the path kept in `PaintApp::dropped` so `After`
-stays a small `Copy` enum). While a file is dragged over the window the status
-bar says so. `Daub.app` declares no document types yet: winit does not pass
+A picture dropped on the window, or picked from the recent files at the bottom
+of the File menu, opens after the usual save prompt (`After::OpenPending`,
+with the path kept in `PaintApp::pending_open` so `After` stays a small `Copy`
+enum). While a file is dragged over the window the status bar says so.
+
+`recent.rs` keeps the last four pictures a person opened or saved, newest
+first, in `~/Library/Application Support/Daub/recent.txt` on macOS,
+`$XDG_CONFIG_HOME/daub/recent.txt` (or `~/.config/daub/recent.txt`) on Linux
+and `%APPDATA%\Daub\recent.txt` on Windows. Files opened or saved by an
+agent or a script are not added. A listed file that has gone missing is
+dropped from the list when someone tries to open it. `Daub.app` declares no document types yet: winit does not pass
 files opened from the Finder or the Dock to the app, so declaring them would
 offer an Open With entry that starts Daub with an empty canvas.
 

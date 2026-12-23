@@ -6,6 +6,7 @@ mod clip;
 mod dialogs;
 mod icons;
 mod mcp;
+mod recent;
 
 use app::{Command, GuiExec, Launch, PaintApp};
 use daub_core::{Action, Editor, Reply, Root};
