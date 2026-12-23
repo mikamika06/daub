@@ -47,8 +47,8 @@ jobs:
         run: |
           out="$RUNNER_TEMP/daub"
           mkdir -p "$out"
-          target/debug/daub script demo/scene.json --headless --out "$out/headless.png"
-          timeout 300 xvfb-run -a -s "-screen 0 1280x1024x24" target/debug/daub script demo/scene.json --instant --size 800x560 --out "$out/window.png" --screenshot "$out/screen.png" --exit
+          target/debug/daub script demo/starry-night.json --headless --out "$out/headless.png"
+          timeout 300 xvfb-run -a -s "-screen 0 1280x1024x24" target/debug/daub script demo/starry-night.json --instant --size 800x560 --out "$out/window.png" --screenshot "$out/screen.png" --exit
           cmp "$out/headless.png" "$out/window.png"
           test "$(wc -c < "$out/screen.png")" -gt 20000
 
