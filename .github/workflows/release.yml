@@ -85,8 +85,10 @@ jobs:
           mkdir -p stage
           case "$RUNNER_OS" in
             Linux)
-              cp "target/$TARGET/release/daub" LICENSE README.md stage/
-              tar -czf "$ASSET" -C stage daub LICENSE README.md
+              cp "target/$TARGET/release/daub" LICENSE README.md packaging/linux/daub.desktop stage/
+              cargo run --locked -q -p daub-core --example iconset -- "$RUNNER_TEMP/iconset" >/dev/null
+              cp "$RUNNER_TEMP/iconset/icon_256x256.png" stage/daub.png
+              tar -czf "$ASSET" -C stage daub daub.desktop daub.png LICENSE README.md
               ;;
             Windows)
               cp "target/$TARGET/release/daub.exe" LICENSE README.md stage/

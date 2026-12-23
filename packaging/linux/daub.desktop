@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Daub
+GenericName=Paint
+Comment=Classic Paint that an AI agent can draw in
+Exec=daub %f
+Icon=daub
+Terminal=false
+Categories=Graphics;2DGraphics;RasterGraphics;
+MimeType=image/png;image/jpeg;image/bmp;image/gif;
+Keywords=paint;draw;mspaint;pixel;mcp;
+StartupWMClass=daub
