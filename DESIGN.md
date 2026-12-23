@@ -309,6 +309,65 @@ The same code builds for Windows (x86-64, MSVC). The differences:
   test on Windows; the window test runs only on Linux, because the Windows
   runner has no OpenGL 2 driver.
 
+## Web build
+
+The same app runs in a browser, so it can be tried without a download. It is
+the `daub` crate built for `wasm32-unknown-unknown` with eframe's web runner
+and the same glow renderer (WebGL). `scripts/build-web.sh` builds it with the
+`web` cargo profile (release with `opt-level = "z"`; the native release profile
+is unchanged), runs `wasm-bindgen --target web` and then `wasm-opt -Oz`, and
+writes `web/pkg/`. `web/index.html` is one header line and a canvas. Serve
+`web/` with any static file server. `.github/workflows/pages.yml` deploys it to
+GitHub Pages on a push to `main`.
+
+### What is gated
+
+| Native | In the browser |
+|---|---|
+| command line, window options, script mode (`main.rs`) | `web.rs` starts `WebRunner` on the page's canvas |
+| `mcp.rs`, Unix sockets, the agent folder | not built; agents cannot connect to the page |
+| `clip.rs` on arboard | `clip_web.rs`; copy and paste of pictures work inside the page |
+| `rfd` file dialogs, `std::fs` | File > Open and Paste From use an `<input type="file">`; Save and Copy To download a PNG |
+| ffmpeg recorder and its thread | an empty stand-in |
+| `std::time::Instant` | `web_time::Instant` |
+| system fonts (`fontdb` with `fs`, `memmap`, `fontconfig`) | the fonts built into the binary |
+
+The browser menu has no Save As and no Exit. The system clipboard of a page
+cannot hand a picture back synchronously, so a copy keeps the picture inside
+the app and writes the text `Daub picture` to the system clipboard. That makes
+the browser raise a paste event on the next paste. Pictures copied in other
+programs cannot be pasted in; drop the file on the page or use Paste From.
+The browser keeps some shortcuts for itself, such as Ctrl+N and Ctrl+W.
+
+### Replay
+
+On load, the actions of `demo/starry-night.json` (built in with `include_str!`)
+are queued on the same channel that script mode uses, under the agent name
+`claude-code`, on a 640x400 canvas at 1500 pixels per second. It takes about
+20 seconds. The canvas ignores the pointer while a stroke is being animated and
+is free when the queue is empty.
+
+### Size
+
+| `daub_bg.wasm` | bytes |
+|---|---|
+| after `wasm-opt -Oz` | 3,983,284 |
+| gzip -9 | 1,678,257 |
+
+### How it was checked
+
+Headless Chromium driven by Playwright against a local server, with WebGL in
+software. The replay ran to the end with no console errors. A pencil line drawn
+with mouse events changed the canvas and Ctrl+Z restored it pixel for pixel.
+Copy, Invert Colors and Paste brought the original pixels back. Save downloaded
+a 640x400 PNG and Open loaded it again through the file picker. The first
+painted frame came 59 to 409 ms after navigation, without network delay. On a
+390x844 screen at scale factor 3 the interface draws at its normal size and the
+canvas scrolls, so only the left part of the picture is visible at once.
+Chromium's device emulation reports the wrong backing size for a scaled canvas,
+so use `--force-device-scale-factor` for phone screenshots. Real phones,
+Firefox, Safari, drag and drop and Paste From have not been tried.
+
 ## Releases
 
 `release.yml` runs on a `v*` tag. It checks that the tag matches the version

@@ -32,6 +32,7 @@ enum Kind {
     Mono,
 }
 
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 pub struct FontBook {
     db: Option<Database>,
     cache: HashMap<(String, bool, bool), Option<Arc<Font>>>,
@@ -72,9 +73,11 @@ impl FontBook {
     fn db(&mut self) -> &Database {
         if self.db.is_none() {
             let mut db = Database::new();
+            #[cfg(not(target_arch = "wasm32"))]
             if self.system {
                 db.load_system_fonts();
             }
+            #[cfg(not(target_arch = "wasm32"))]
             for p in &self.extra {
                 let _ = db.load_font_file(p);
             }

@@ -119,12 +119,14 @@ impl PaintApp {
                 if item(ui, "Save", k(CMD, Key::S)) {
                     self.save();
                 }
-                if item(ui, "Save As…", k(CMD | Modifiers::SHIFT, Key::S)) {
-                    self.save_as();
-                }
-                ui.separator();
-                if item(ui, "Exit", k(CMD, Key::Q)) {
-                    ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+                if !cfg!(target_arch = "wasm32") {
+                    if item(ui, "Save As…", k(CMD | Modifiers::SHIFT, Key::S)) {
+                        self.save_as();
+                    }
+                    ui.separator();
+                    if item(ui, "Exit", k(CMD, Key::Q)) {
+                        ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+                    }
                 }
             });
             ui.menu_button("Edit", |ui| {

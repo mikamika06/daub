@@ -1,5 +1,6 @@
 use crate::dialogs::{After, Dialog};
 use crate::icons;
+#[cfg(not(target_arch = "wasm32"))]
 use crate::mcp::Exec;
 use daub_core::actions::{Action, Reply};
 use daub_core::canvas::Canvas;
@@ -7,11 +8,15 @@ use daub_core::color::Rgba;
 use daub_core::editor::{Button, Editor, Event as EdEvent, Mods, Tool};
 use eframe::egui::{self, Color32, ColorImage, CursorIcon, Event, Key, KeyboardShortcut, Modifiers, PointerButton, Pos2, Rect, Sense, Stroke, TextureHandle, TextureOptions, Vec2, pos2, vec2};
 use std::collections::VecDeque;
+#[cfg(not(target_arch = "wasm32"))]
 use std::io::Write;
 use std::path::PathBuf;
 use std::sync::mpsc::{Receiver, Sender};
 use std::sync::{Arc, OnceLock};
+#[cfg(not(target_arch = "wasm32"))]
 use std::time::Instant;
+#[cfg(target_arch = "wasm32")]
+use web_time::Instant;
 
 pub type ReplyTx = Sender<Result<Reply, String>>;
 
@@ -22,11 +27,13 @@ pub enum Command {
     Connected(String),
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 pub struct GuiExec {
     pub tx: Sender<Command>,
     pub ctx: Arc<OnceLock<egui::Context>>,
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 impl GuiExec {
     fn wake(&self) {
         if let Some(c) = self.ctx.get() {
@@ -35,6 +42,7 @@ impl GuiExec {
     }
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 impl Exec for GuiExec {
     fn exec(&self, a: Action) -> Result<Reply, String> {
         let (tx, rx) = std::sync::mpsc::channel();
@@ -122,12 +130,29 @@ enum Handle {
     Corner,
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 struct Recorder {
     tx: Option<Sender<Option<Arc<ColorImage>>>>,
     join: Option<std::thread::JoinHandle<()>>,
     fps: u32,
 }
 
+#[cfg(target_arch = "wasm32")]
+struct Recorder {
+    tx: Option<Sender<Option<Arc<ColorImage>>>>,
+    fps: u32,
+}
+
+#[cfg(target_arch = "wasm32")]
+impl Recorder {
+    fn start(_path: PathBuf, fps: u32) -> Recorder {
+        Recorder { tx: None, fps }
+    }
+
+    fn finish(&mut self) {}
+}
+
+#[cfg(not(target_arch = "wasm32"))]
 impl Recorder {
     fn start(path: PathBuf, fps: u32) -> Recorder {
         let (tx, rx) = std::sync::mpsc::channel::<Option<Arc<ColorImage>>>();
@@ -731,6 +756,8 @@ impl PaintApp {
                 match ev {
                     Event::Copy => self.copy(),
                     Event::Cut => self.cut(),
+                    #[cfg(target_arch = "wasm32")]
+                    Event::Paste(s) if typing && s == crate::clip::MARK => {}
                     Event::Paste(s) if typing => {
                         self.ed.text_insert(s);
                         self.caret_t0 = self.now(ctx);
@@ -917,6 +944,8 @@ impl PaintApp {
                 if let Some(p) = self.dropped.take() {
                     self.open_path(p);
                 }
+                #[cfg(target_arch = "wasm32")]
+                self.open_dropped();
             }
             After::Quit => {
                 self.allow_close = true;
@@ -925,6 +954,7 @@ impl PaintApp {
         }
     }
 
+    #[cfg(not(target_arch = "wasm32"))]
     pub fn open(&mut self) {
         let picked = rfd::FileDialog::new().set_title("Open").add_filter("Pictures", &["png", "jpg", "jpeg", "bmp", "gif"]).add_filter("All files", &["*"]).pick_file();
         if let Some(p) = picked {
@@ -949,6 +979,7 @@ impl PaintApp {
         }
     }
 
+    #[cfg(not(target_arch = "wasm32"))]
     pub fn save_as(&mut self) -> bool {
         let name = self.ed.path.as_ref().and_then(|p| p.file_name()).map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| "untitled.png".into());
         let picked = rfd::FileDialog::new().set_title("Save As").set_file_name(name).add_filter("PNG", &["png"]).add_filter("JPEG", &["jpg", "jpeg"]).add_filter("Bitmap", &["bmp"]).add_filter("GIF", &["gif"]).save_file();
@@ -963,6 +994,7 @@ impl PaintApp {
         }
     }
 
+    #[cfg(not(target_arch = "wasm32"))]
     fn save_to(&mut self, p: PathBuf) -> bool {
         self.ed.finish_interaction();
         match daub_core::io::save(&self.ed.flattened(), &p) {
@@ -977,6 +1009,7 @@ impl PaintApp {
         }
     }
 
+    #[cfg(not(target_arch = "wasm32"))]
     pub fn copy_to(&mut self) {
         let Some(c) = self.ed.copy_selection() else { return };
         if let Some(mut p) = rfd::FileDialog::new().set_title("Copy To").set_file_name("selection.png").save_file() {
@@ -989,6 +1022,7 @@ impl PaintApp {
         }
     }
 
+    #[cfg(not(target_arch = "wasm32"))]
     pub fn paste_from(&mut self) {
         if let Some(p) = rfd::FileDialog::new().set_title("Paste From").add_filter("Pictures", &["png", "jpg", "jpeg", "bmp", "gif"]).pick_file() {
             match daub_core::io::load(&p) {
@@ -998,6 +1032,7 @@ impl PaintApp {
         }
     }
 
+    #[cfg(not(target_arch = "wasm32"))]
     fn file_drop(&mut self, ctx: &egui::Context) {
         let (hovering, dropped) = ctx.input(|i| (!i.raw.hovered_files.is_empty(), i.raw.dropped_files.iter().map(|f| f.path().to_path_buf()).find(|p| !p.as_os_str().is_empty())));
         if hovering {
@@ -1114,6 +1149,8 @@ impl eframe::App for PaintApp {
             ctx.request_repaint();
         }
         self.pump(&ctx);
+        #[cfg(target_arch = "wasm32")]
+        self.web_inbox();
         self.shortcuts(&ctx);
         self.file_drop(&ctx);
         if ctx.input(|i| i.viewport().close_requested()) && !self.allow_close && self.ed.modified() && !self.agent_mode && self.recorder.is_none() {

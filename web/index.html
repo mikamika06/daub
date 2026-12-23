@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Daub: MS Paint for Mac and Linux, in your browser</title>
+<link rel="icon" href="data:,">
+<style>
+html, body { margin: 0; height: 100%; overflow: hidden; background: #c0c0c0; }
+body { display: flex; flex-direction: column; height: 100dvh; }
+header { padding: 4px 8px; border-bottom: 1px solid #808080; box-shadow: 0 1px 0 #fff; margin-bottom: 1px; font: 13px/18px Tahoma, Verdana, sans-serif; color: #000; }
+header a { color: #000080; margin-left: 10px; }
+main { flex: 1; min-height: 0; }
+canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+</style>
+</head>
+<body>
+<header>Daub: MS Paint for Mac and Linux, running here in your browser. <a href="https://github.com/mikamika06/daub/releases/latest">Download</a> <a href="https://github.com/mikamika06/daub">Source</a></header>
+<main><canvas id="daub"></canvas></main>
+<script type="module">
+import init from "./pkg/daub.js";
+init();
+</script>
+</body>
+</html>

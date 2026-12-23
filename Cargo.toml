@@ -24,3 +24,8 @@ lto = "fat"
 codegen-units = 1
 strip = true
 panic = "abort"
+
+[profile.web]
+inherits = "release"
+opt-level = "z"
+strip = false
