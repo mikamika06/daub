@@ -25,6 +25,8 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
 
       - name: Rust toolchain from rust-toolchain.toml
         run: |
@@ -42,12 +44,15 @@ jobs:
           echo "$tools/wasm-bindgen-$WASM_BINDGEN_VERSION-x86_64-unknown-linux-musl" >> "$GITHUB_PATH"
           echo "$tools/binaryen-$BINARYEN_VERSION/bin" >> "$GITHUB_PATH"
 
-      - name: Build the web page
+      - name: Build the browser app
         run: scripts/build-web.sh
+
+      - name: Build the site
+        run: python3 scripts/build-site.py --out _site --require-pkg
 
       - uses: actions/upload-pages-artifact@v5.0.1
         with:
-          path: web
+          path: _site
 
   deploy:
     needs: build
@@ -59,3 +64,20 @@ jobs:
     steps:
       - id: deploy
         uses: actions/deploy-pages@v5.0.1
+
+  indexnow:
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Tell IndexNow which pages changed
+        env:
+          SITE: https://mikamika06.github.io/daub/
+          KEY: 8c4f87f6566fd69834316fa79470503c
+        run: |
+          curl -fsS "${SITE}${KEY}.txt" | grep -qx "$KEY"
+          urls=$(curl -fsS "${SITE}sitemap.xml" | grep -o '<loc>[^<]*' | cut -c6-)
+          printf '%s\n' "$urls" | python3 -c 'import json,sys,os; u=[l.strip() for l in sys.stdin if l.strip()]; print(json.dumps({"host":"mikamika06.github.io","key":os.environ["KEY"],"keyLocation":os.environ["SITE"]+os.environ["KEY"]+".txt","urlList":u}))' > body.json
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST https://api.indexnow.org/indexnow -H 'Content-Type: application/json; charset=utf-8' --data-binary @body.json)
+          echo "IndexNow answered $code"
+          case "$code" in 200|202) ;; *) echo "::warning::IndexNow returned $code" ;; esac

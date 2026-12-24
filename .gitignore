@@ -4,3 +4,4 @@
 .DS_Store
 /box-out
 web/pkg/
+_site/

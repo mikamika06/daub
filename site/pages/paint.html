@@ -1,0 +1,71 @@
+---
+{"path": "paint/", "crumb": "Paint online", "app": true, "title": "Paint online: classic MS Paint in your browser, free", "description": "Draw in classic Paint right in your browser: 16 tools, 28 colours, open a picture and save a PNG. No sign-up. The desktop app is a 3.3 MB download for Mac.", "og_title": "Classic Paint, online", "og_description": "Draw in classic Paint in your browser. No sign-up; save a PNG."}
+---
+<style>
+html,body.app{height:100%;overflow:hidden}
+body.app{display:flex;flex-direction:column;height:100dvh;background:#c0c0c0}
+.appbar{position:relative;z-index:5;display:flex;align-items:center;gap:18px;height:46px;padding:0 16px;background:var(--bg);color:var(--paper);font-size:.92rem;flex:none}
+.appbar .brand{font-size:1.05rem}
+.appbar .brand img{width:22px;height:22px}
+.appbar h1{font-size:.98rem;font-weight:500;letter-spacing:0;white-space:nowrap}
+.appbar #hint{color:var(--mist);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}
+.appbar a.l{color:var(--mist);text-decoration:none;white-space:nowrap}
+.appbar a.l:hover{color:var(--paper)}
+.appbar summary{list-style:none;cursor:pointer;color:var(--mist);white-space:nowrap}
+.appbar summary::-webkit-details-marker{display:none}
+.appbar details[open] summary{color:var(--paper)}
+.about{position:absolute;right:12px;top:52px;width:min(480px,calc(100vw - 24px));max-height:calc(100dvh - 70px);overflow:auto;padding:22px 24px;border-radius:14px;background:rgba(10,20,48,.97);border:1px solid var(--line);box-shadow:0 30px 60px -20px rgba(0,0,0,.6);color:var(--mist);font-size:.95rem;line-height:1.55}
+.about h2{font-size:1.1rem;color:var(--paper);margin:18px 0 6px;letter-spacing:0}
+.about p+p{margin-top:10px}
+.about a{color:var(--swirl)}
+main.app-main{flex:1;min-height:0;position:relative}
+main.app-main canvas{display:block;width:100%;height:100%;touch-action:none}
+.nogl{position:absolute;inset:0;display:grid;place-items:center;padding:24px;background:var(--bg);color:var(--mist);text-align:center}
+.nogl img{max-width:min(640px,100%);height:auto;margin:0 auto 18px;image-rendering:pixelated;border-radius:6px}
+.nogl a{color:var(--swirl)}
+@media (max-width:760px){.appbar #hint,.appbar .wide{display:none}.appbar h1{font-size:.9rem}}
+</style>
+<header class="appbar">
+  <a class="brand" href="{{P}}"><img src="{{P}}favicon.png" width="22" height="22" alt="">Daub</a>
+  <h1>Classic Paint, online</h1>
+  <span id="hint">Claude is painting The Starry Night through Daub's MCP server; click to skip.</span>
+  <details>
+    <summary>About</summary>
+    <div class="about">
+      <p>This is Daub, classic Paint in a browser tab. Pick a tool on the left and a colour at the bottom and draw. File, Open loads a picture from your computer and Save downloads a PNG. Nothing is uploaded. For saving straight to your files and letting an AI agent draw, get the desktop app.</p>
+      <p>On load, Daub replays the drawing calls Claude made when it painted The Starry Night through Daub's MCP server. A click or a key press skips to the end so you can draw.</p>
+      <div class="faq">
+        <details>
+          <summary>Is this the real MS Paint?</summary>
+          <div class="ans"><p>No. It is Daub, a free open-source program that works like classic Paint, compiled to run in your browser. It is not made by Microsoft. The desktop version is a 3.3 MB download for Mac.</p></div>
+        </details>
+        <details>
+          <summary>Can I save my drawing?</summary>
+          <div class="ans"><p>Yes. Save and Copy To download a PNG to your computer, and File, Open loads a picture from it. Pictures copied in other programs cannot be pasted into the page; use Paste From to load one instead.</p></div>
+        </details>
+      </div>
+      <h2>Get the desktop app</h2>
+      <p><a href="{{P}}ms-paint-for-mac/">MS Paint for Mac</a>, <a href="{{P}}ms-paint-for-linux/">MS Paint for Linux</a>, or <a href="{{P}}#download">every download</a>.</p>
+    </div>
+  </details>
+  <a class="l wide" href="{{P}}#download">Download</a>
+  <a class="l wide" href="{{REPO}}">Source</a>
+</header>
+<main class="app-main" id="main">
+  <canvas id="daub"></canvas>
+  <noscript><div class="nogl"><div><img src="{{P}}img/starry-night.png" width="640" height="400" alt="The Starry Night that Claude painted in Daub"><p>This is Daub, classic Paint in a browser tab. Pick a tool on the left and a colour at the bottom and draw. File, Open loads a picture from your computer and Save downloads a PNG. Nothing is uploaded. For saving straight to your files and letting an AI agent draw, get the desktop app.</p><p style="margin-top:12px">Daub needs JavaScript to run in the browser. <a href="{{P}}#download">Download the desktop app</a></p></div></div></noscript>
+</main>
+<script type="module">
+const c = document.createElement("canvas");
+const gl = c.getContext("webgl2") || c.getContext("webgl");
+if (gl) {
+  const m = document.getElementById("main");
+  const label = () => m.querySelectorAll("input:not([aria-label])").forEach((i) => i.setAttribute("aria-label", "Keyboard input for Daub"));
+  new MutationObserver(label).observe(m, { childList: true, subtree: true });
+  import("{{P}}pkg/daub.js").then((d) => d.default());
+} else {
+  const m = document.getElementById("main");
+  m.innerHTML = '<div class="nogl"><div><img src="{{P}}img/starry-night.png" width="640" height="400" alt="The Starry Night that Claude painted in Daub"><p>Daub draws in the browser with WebGL, which this browser has turned off or does not support.</p><p style="margin-top:12px"><a href="{{P}}#download">Download the desktop app</a> or try another browser.</p></div></div>';
+  document.getElementById("hint").textContent = "";
+}
+</script>

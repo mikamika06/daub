@@ -1,0 +1,79 @@
+---
+{"path": "vs-jspaint/", "crumb": "Daub vs JS Paint", "title": "Daub vs JS Paint: classic Paint as a 3.3 MB native app", "description": "JS Paint is a faithful web remake of MS Paint. Daub is native: 3.3 MB on macOS against 106.4 MB for JS Paint's Intel-only Mac app, and agents can draw."}
+---
+<section class="page-hero" aria-labelledby="h1">
+  <div class="wrap">
+    <div>
+      <p class="crumbs"><a href="{{P}}">Daub</a> / Daub vs JS Paint</p>
+      <h1 id="h1">Daub vs JS Paint</h1>
+      <p class="lead">JS Paint is the best-known Paint clone: a faithful remake that runs at jspaint.app with nothing to install, or as a desktop app built on Electron. Daub is a native program instead. Its macOS download is 3.3&nbsp;MB for Apple silicon and 3.8&nbsp;MB for Intel, where JS Paint 1.1.0's Mac app is a 106.4&nbsp;MB zip for Intel only.</p>
+      <div class="ctas">
+        <a class="btn btn-moon" href="{{P}}#download">Download Daub</a>
+        <a class="btn btn-ghost" href="{{P}}paint/">Paint in your browser</a>
+      </div>
+    </div>
+    <div class="bars" role="img" aria-label="Download sizes. macOS: Daub 0.1.0 is a 3.3 MB zip, JS Paint 1.1.0 a 106.4 MB zip. Linux: Daub is a 4.6 MB tar.gz, JS Paint a 112.7 MB AppImage.">
+      <div class="bar-row">
+        <p class="bar-h">macOS download</p>
+        <div class="bar daub"><span>Daub 0.1.0</span><div class="bar-v"><i style="--v:.0293"></i><b>3.3 MB</b></div></div>
+        <div class="bar"><span>JS Paint 1.1.0</span><div class="bar-v"><i style="--v:.944"></i><b>106.4 MB</b></div></div>
+      </div>
+      <div class="bar-row">
+        <p class="bar-h">Linux download</p>
+        <div class="bar daub"><span>Daub 0.1.0</span><div class="bar-v"><i style="--v:.0408"></i><b>4.6 MB</b></div></div>
+        <div class="bar"><span>JS Paint 1.1.0</span><div class="bar-v"><i style="--v:1"></i><b>112.7 MB</b></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" aria-labelledby="table-h" style="padding-top:clamp(40px,6vh,72px)">
+  <div class="wrap prose">
+    <h2 id="table-h" class="rv">Side by side</h2>
+    <table class="cmp">
+      <thead><tr><th scope="col"></th><th scope="col">Daub 0.1.0</th><th scope="col">JS Paint 1.1.0 desktop app</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">macOS download</th><td>3.3 MB zip for Apple silicon, 3.8 MB for Intel</td><td>106.4 MB zip, Intel only</td></tr>
+        <tr><th scope="row">Linux download</th><td>4.6 MB tar.gz</td><td>112.7 MB AppImage</td></tr>
+        <tr><th scope="row">Linux binary</th><td>10.1 MB, links only libc, libm and libgcc_s</td><td></td></tr>
+        <tr><th scope="row">An AI agent can draw in it</th><td>yes, 22 MCP tools, live in the window</td><td>no</td></tr>
+      </tbody>
+    </table>
+    <p class="note">Asset sizes from the GitHub releases API for 1j01/jspaint, read on 23 December 2026; 1.1.0 (10 April 2026) was the latest release. How Daub's numbers were measured is in <a href="{{REPO}}/blob/main/DESIGN.md#measurements">DESIGN.md</a>.</p>
+  </div>
+</section>
+
+<section class="band" aria-labelledby="js-h" style="padding-top:0">
+  <div class="wrap prose">
+    <h2 id="js-h" class="rv">When JS Paint is the better pick</h2>
+    <p>When you want to draw in a browser tab with nothing to install, on any computer, <a href="https://jspaint.app">JS Paint at jspaint.app</a> is a faithful remake of MS Paint that does exactly that.</p>
+  </div>
+</section>
+
+<section class="band" aria-labelledby="daub-h" style="padding-top:0">
+  <div class="wrap prose">
+    <h2 id="daub-h" class="rv">When Daub is</h2>
+    <ul>
+      <li>You want a native app: one small binary, no Electron.</li>
+      <li>You are on an Apple silicon Mac and want a build for its chip.</li>
+      <li>You want an AI agent to draw: Daub's MCP server gives it 22 tools and shows every stroke live. <a href="{{P}}let-an-agent-draw/">Let an agent draw</a></li>
+      <li>You want to try it first anyway: <a href="{{P}}paint/">Daub runs in the browser too</a>.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="band" aria-labelledby="faq-h" style="padding-top:0">
+  <div class="wrap faq">
+    <h2 id="faq-h" class="rv" style="margin-bottom:24px">Questions</h2>
+    <details>
+      <summary>Is Daub based on JS Paint?</summary>
+      <div class="ans"><p>No. Daub is its own code in Rust; its name, icons and code are its own. Both follow the layout of classic MS Paint.</p></div>
+    </details>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <div class="wrap prose">
+    <p>On a Mac? Read <a href="{{P}}ms-paint-for-mac/">MS Paint for Mac</a> for the download and the keys.</p>
+  </div>
+</section>

@@ -1,0 +1,116 @@
+---
+{"path": "ms-paint-for-mac/", "crumb": "MS Paint for Mac", "title": "MS Paint for Mac: classic Paint for Apple silicon and Intel", "description": "There is no Microsoft Paint for macOS. Daub is classic Paint for Mac: 3.3 MB for Apple silicon, 3.8 MB for Intel, free and open source, macOS 11+.", "og_title": "MS Paint for Mac", "og_description": "There is no Microsoft Paint for macOS. Daub is classic Paint for Apple silicon and Intel Macs, a 3.3 MB download on Apple silicon.", "preload": ["img/daub-mac-window.webp"]}
+---
+<section class="page-hero hero" aria-labelledby="h1">
+  <div class="glow" aria-hidden="true"><canvas width="16" height="10"></canvas></div>
+  <div class="wrap">
+    <div class="hero-copy">
+      <p class="crumbs"><a href="{{P}}">Daub</a> / MS Paint for Mac</p>
+      <h1 id="h1">MS Paint for Mac</h1>
+      <p class="lead">Microsoft Paint only runs on Windows, and macOS has no Paint app of its own. Daub brings classic Paint to the Mac: the same 16 tools, the 28-colour palette and the keys you know, with Cmd in place of Ctrl. It is a 3.3&nbsp;MB download that runs natively on Apple silicon, with a 3.8&nbsp;MB build for Intel Macs.</p>
+      <div class="ctas">
+        <a class="btn btn-moon" href="{{REL}}daub-macos-arm64.zip">Download for Apple silicon <small>3.3 MB</small></a>
+        <a class="btn btn-ghost" href="{{REL}}daub-macos-x86_64.zip">Intel <small>3.8 MB</small></a>
+      </div>
+    </div>
+    <div class="stage">
+      <figure class="win win-mac" data-replay="mac">
+        <div class="win-tilt"><div class="win-frame">
+          <img class="win-shot" src="{{P}}img/daub-mac-window.webp" width="724" height="560" fetchpriority="high" alt="Daub running on a Mac, with the macOS title bar above the classic Paint tool box, colour box and status bar">
+          <canvas class="win-canvas" width="640" height="400" aria-hidden="true"></canvas>
+          <i class="win-tools" aria-hidden="true"></i>
+          <i class="win-status" aria-hidden="true"></i>
+          {{AGENT}}
+        </div></div>
+        <figcaption class="cap"><span>Daub on macOS, replaying Claude's Starry Night</span><b>call <span data-call>89</span> of 89</b><button type="button" data-again hidden>Paint it again</button></figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section class="band" aria-labelledby="dl-h" style="padding-top:clamp(48px,8vh,96px)">
+  <div class="wrap prose">
+    <h2 id="dl-h" class="rv">Download for Mac</h2>
+    <p>Pick the build for your Mac's chip. Both are native, so there is no Rosetta in between. Daub needs macOS 11 or newer.</p>
+    <div class="dl" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+      <a href="{{REL}}daub-macos-arm64.zip"><strong>Apple silicon</strong><span>M1 and newer</span><small>daub-macos-arm64.zip, 3.3 MB</small></a>
+      <a href="{{REL}}daub-macos-x86_64.zip"><strong>Intel</strong><span>x86-64</span><small>daub-macos-x86_64.zip, 3.8 MB</small></a>
+    </div>
+    <p style="margin-top:28px">Unzip and move Daub.app to Applications. The app is not notarized, so if macOS refuses to open it, run this once in Terminal and then open Daub as usual:</p>
+    <div class="cmd"><code id="cmd-q">xattr -dr com.apple.quarantine /Applications/Daub.app</code><button type="button" data-copy="#cmd-q">Copy</button></div>
+  </div>
+</section>
+
+<section class="band" aria-labelledby="keys-h" style="padding-top:0">
+  <div class="wrap prose">
+    <h2 id="keys-h" class="rv">Keys on a Mac</h2>
+    <p>It works like the Paint you remember: left click for the primary colour, right click for the secondary, and a double-click on a swatch to edit it. On a Mac, Ctrl+click is a right click and the shortcuts use Cmd.</p>
+    <ul class="keys">
+      <li>Undo <kbd>Cmd Z</kbd></li>
+      <li>Redo <kbd>Cmd Y</kbd></li>
+      <li>New <kbd>Cmd N</kbd></li>
+      <li>Open <kbd>Cmd O</kbd></li>
+      <li>Save <kbd>Cmd S</kbd></li>
+      <li>Select all <kbd>Cmd A</kbd></li>
+      <li>Copy, cut, paste <kbd>Cmd C X V</kbd></li>
+      <li>Flip and rotate <kbd>Cmd R</kbd></li>
+      <li>Stretch and skew <kbd>Cmd W</kbd></li>
+      <li>Invert colours <kbd>Cmd I</kbd></li>
+      <li>Attributes <kbd>Cmd E</kbd></li>
+      <li>Zoom in and out <kbd>Cmd = −</kbd></li>
+      <li>Pixel grid <kbd>Cmd G</kbd></li>
+      <li>Right click <kbd>Ctrl click</kbd></li>
+    </ul>
+  </div>
+</section>
+
+<section class="band" aria-labelledby="preview-h" style="padding-top:0">
+  <div class="wrap prose">
+    <h2 id="preview-h" class="rv">What macOS has built in</h2>
+    <p>Preview's Markup tools can add shapes, text and sketches to a picture you already have. Daub is for drawing from scratch the Paint way, on a blank canvas with a pencil, a brush, a fill bucket and a colour box.</p>
+  </div>
+</section>
+
+<section class="band" aria-labelledby="js-h" style="padding-top:0">
+  <div class="wrap sizes">
+    <div class="rv">
+      <h2 id="js-h">Daub and JS Paint on a Mac</h2>
+      <p style="margin-top:20px;color:var(--mist);font-size:1.1rem">JS Paint, the best-known Paint clone, has a Mac app built on Electron. Its 1.1.0 release is a 106.4 MB zip for Intel only. Daub's Mac download is 3.3 MB, with a separate build for each chip. <a href="{{P}}vs-jspaint/" style="color:var(--swirl)">Compare them in full</a></p>
+    </div>
+    <div class="bars" role="img" aria-label="macOS download: Daub 0.1.0 is a 3.3 MB zip, JS Paint 1.1.0 a 106.4 MB zip for Intel only.">
+      <div class="bar-row">
+        <p class="bar-h">macOS download</p>
+        <div class="bar daub"><span>Daub 0.1.0</span><div class="bar-v"><i style="--v:.031"></i><b>3.3 MB</b></div></div>
+        <div class="bar"><span>JS Paint 1.1.0</span><div class="bar-v"><i style="--v:1"></i><b>106.4 MB</b></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" aria-labelledby="faq-h" style="padding-top:0">
+  <div class="wrap faq">
+    <h2 id="faq-h" class="rv" style="margin-bottom:24px">Questions</h2>
+    <details>
+      <summary>What is the Mac equivalent of Paint?</summary>
+      <div class="ans"><p>macOS has no built-in Paint. Preview can add shapes and text to a picture, but for drawing the Paint way, Daub is a free, open-source copy of classic Paint for Mac: same tools, same palette, a 3.3 MB download.</p></div>
+    </details>
+    <details>
+      <summary>Can I download MS Paint on my Mac?</summary>
+      <div class="ans"><p>No. Microsoft makes Paint for Windows only. Daub is a free program that works like classic Paint and installs by unzipping Daub.app into Applications; it is a 3.3 MB download. It is not made by Microsoft.</p></div>
+    </details>
+    <details>
+      <summary>Does Daub run on Apple silicon?</summary>
+      <div class="ans"><p>Yes. There are separate native builds for Apple silicon (arm64) and Intel Macs, so no Rosetta is involved. The Apple silicon download is 3.3 MB zipped, and Daub needs macOS 11 or newer.</p></div>
+    </details>
+    <details>
+      <summary>Why does macOS say Daub can't be opened?</summary>
+      <div class="ans"><p>The app is not notarized by Apple, so macOS may refuse the first start of a downloaded copy. Run xattr -dr com.apple.quarantine /Applications/Daub.app once in Terminal, then open Daub normally.</p></div>
+    </details>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <div class="wrap prose">
+    <p>Want to try it first? <a href="{{P}}paint/">Paint in your browser</a>, or <a href="{{P}}let-an-agent-draw/">let an AI agent draw in Daub</a>.</p>
+  </div>
+</section>

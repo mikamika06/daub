@@ -1,0 +1,285 @@
+---
+{"path": "", "title": "Daub: MS Paint for Mac and Linux, free and native", "description": "Classic Paint on macOS and Linux in a 3.3 MB download, where JS Paint's Mac app is 106 MB. All 16 tools, 28 colours and an MCP server for AI agents.", "og_title": "Daub: MS Paint for Mac and Linux", "og_description": "Classic Paint in a 3.3 MB native app for macOS, Linux and Windows, with an MCP server so your AI agent can draw.", "preload": ["img/daub-mac-window.webp"]}
+---
+<section class="hero" aria-labelledby="h1">
+  <div class="glow" aria-hidden="true"><canvas width="16" height="10"></canvas></div>
+  <div class="wrap">
+    <div class="hero-copy">
+      <h1 id="h1">MS Paint for Mac and Linux</h1>
+      <p class="lead">Daub is classic MS Paint for Mac and Linux: the tool box on the left, the colour box at the bottom, left click for one colour and right click for the other. It is one small native program, a 3.3&nbsp;MB download on macOS and 4.6&nbsp;MB on Linux, free and open source. <strong>Your AI agent can draw in it too.</strong></p>
+      <div class="ctas">
+        <a class="btn btn-moon" href="{{P}}paint/">Paint in your browser</a>
+        <a class="btn btn-ghost" href="#download">Download Daub</a>
+      </div>
+    </div>
+    <div class="stage">
+      <figure class="win win-mac" data-replay="mac">
+        <div class="win-tilt"><div class="win-frame">
+          <img class="win-shot" src="{{P}}img/daub-mac-window.webp" width="724" height="560" fetchpriority="high" alt="The Daub window on a Mac: the classic Paint tool box, colour box and status bar around The Starry Night, which Claude painted through Daub's MCP server">
+          <canvas class="win-canvas" width="640" height="400" aria-hidden="true"></canvas>
+          <i class="win-tools" aria-hidden="true"></i>
+          <i class="win-status" aria-hidden="true"></i>
+          {{AGENT}}
+        </div></div>
+        <figcaption class="cap"><span>Claude's real drawing calls, three times faster</span><b>call <span data-call>89</span> of 89 <code data-tool>draw_ellipse</code></b><button type="button" data-again hidden>Paint it again</button></figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section class="story band" data-story aria-labelledby="story-h">
+  <div class="wrap">
+    <div class="band-head rv">
+      <h2 id="story-h">89 drawing calls, 97 seconds</h2>
+      <p>Claude Sonnet got one prompt and Daub's MCP server, nothing else. It made 93 calls in 97 seconds: 89 drawing calls, three looks at the canvas and a save. Scroll through the drawing calls in the order it made them.</p>
+    </div>
+    <div class="story-grid">
+      <div class="steps">
+        <article class="step" data-from="1" data-to="1">
+          <p class="range">Call 1</p>
+          <h3>A blank night</h3>
+          <p>The prompt began <q>Use the daub tools to paint Van Gogh's "The Starry Night" the way a gifted kid would in Windows 98 MS Paint</q>. The first call was <code>new_canvas</code>: 640 by 400 pixels, filled with night blue.</p>
+        </article>
+        <article class="step" data-from="2" data-to="14">
+          <p class="range">Calls 2 to 14</p>
+          <h3>The swirling sky</h3>
+          <p>Thirteen brush strokes, 4 to 8 pixels wide, in blues, cyan and white, with two spirals in the middle. Then Claude asked Daub for a PNG of the canvas and looked at it.</p>
+          <blockquote><p>The swirls read well. Next I'll add some short dabs for texture, then the moon and stars.</p><footer>Claude, after its first look</footer></blockquote>
+        </article>
+        <article class="step" data-from="15" data-to="42">
+          <p class="range">Calls 15 to 42</p>
+          <h3>Dabs, the moon and nine stars</h3>
+          <p>Four short dabs. A moon from four filled ellipses and two strokes for its halo. Then nine stars, each a pale ring with a yellow dot inside.</p>
+        </article>
+        <article class="step" data-from="43" data-to="75">
+          <p class="range">Calls 43 to 75</p>
+          <h3>Hills and a village</h3>
+          <p>Three polygons and four strokes for the hills. Then the village: houses as rectangles with polygon roofs, a church tower with a thin spire, and twelve lit windows.</p>
+        </article>
+        <article class="step" data-from="76" data-to="83">
+          <p class="range">Calls 76 to 83</p>
+          <h3>The cypress</h3>
+          <p>A stroke along the ground, a short green squiggle at the bottom right, then the cypress: one polygon of 28 points with five green strokes inside it. Claude looked again.</p>
+          <blockquote><p>Two things need fixing. The crescent is too faint against its halo, and there are only nine stars. The green squiggle at the bottom right also looks stray, so I'll turn it into bushes.</p><footer>Claude, after its second look</footer></blockquote>
+        </article>
+        <article class="step" data-from="84" data-to="89">
+          <p class="range">Calls 84 to 89</p>
+          <h3>The fixes</h3>
+          <p>A bolder crescent, a tenth star and two bushes over the squiggle. One last look at the canvas, then <code>save</code>.</p>
+        </article>
+      </div>
+      <div class="stack-pin" aria-hidden="true">
+        <div class="stack"><img class="stack-poster" src="{{P}}img/starry-night.png" width="640" height="400" alt="" loading="lazy"></div>
+        <p class="stack-cap" data-story-cap></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="zoom-sec" data-zoom data-fx="30" data-fy="45" data-max="16" aria-labelledby="zoom-h">
+  <div class="zoom-pin">
+    <div class="zoom-copy">
+      <h2 id="zoom-h" class="rv">Everything from the Paint you remember</h2>
+      <p>All 16 classic tools, the 28-colour palette, 200 steps of undo, and PNG, JPEG, BMP and GIF. Zoom in up to 1600% and a pixel grid shows every pixel, like these in one of Claude's stars.</p>
+    </div>
+    <div class="zoom-box">
+      <img src="{{P}}img/starry-night.png" width="640" height="400" loading="lazy" alt="The Starry Night as Claude painted it in Daub, 640 by 400 pixels" style="width:100%;height:100%;object-fit:contain;image-rendering:pixelated">
+      <span class="zoom-read" aria-hidden="true">100%</span>
+    </div>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0" aria-label="Tools and colours">
+  <div class="wrap">
+    <div class="feats">
+      <div class="feat feat-tools">
+        <div class="toolbox" role="group" aria-label="Daub's tool box">
+          <button type="button" data-name="Free-Form Select" data-hint="Selects a free-form part of the picture to move, copy, or edit." aria-label="Free-Form Select"></button>
+          <button type="button" data-name="Select" data-hint="Selects a rectangular part of the picture to move, copy, or edit." aria-label="Select"></button>
+          <button type="button" data-name="Eraser/Color Eraser" data-hint="Erases with the background color. Right-drag swaps the foreground color for the background color." aria-label="Eraser"></button>
+          <button type="button" data-name="Fill With Color" data-hint="Fills an area with the current drawing color." aria-label="Fill With Color"></button>
+          <button type="button" data-name="Pick Color" data-hint="Picks up a color from the picture for drawing." aria-label="Pick Color"></button>
+          <button type="button" data-name="Magnifier" data-hint="Changes the magnification." aria-label="Magnifier"></button>
+          <button type="button" data-name="Pencil" data-hint="Draws a free-form line one pixel wide." aria-label="Pencil"></button>
+          <button type="button" data-name="Brush" data-hint="Draws using a brush with the selected shape and size." aria-label="Brush"></button>
+          <button type="button" data-name="Airbrush" data-hint="Draws using an airbrush of the selected size." aria-label="Airbrush"></button>
+          <button type="button" data-name="Text" data-hint="Inserts text into the picture." aria-label="Text"></button>
+          <button type="button" data-name="Line" data-hint="Draws a straight line with the selected line width." aria-label="Line"></button>
+          <button type="button" data-name="Curve" data-hint="Draws a curved line: drag a line, then click or drag twice to bend it." aria-label="Curve"></button>
+          <button type="button" data-name="Rectangle" data-hint="Draws a rectangle with the selected fill style." aria-label="Rectangle"></button>
+          <button type="button" data-name="Polygon" data-hint="Draws a polygon: drag the first side, click for more corners, double-click to close." aria-label="Polygon"></button>
+          <button type="button" data-name="Ellipse" data-hint="Draws an ellipse with the selected fill style." aria-label="Ellipse"></button>
+          <button type="button" data-name="Rounded Rectangle" data-hint="Draws a rounded rectangle with the selected fill style." aria-label="Rounded Rectangle"></button>
+        </div>
+        <div>
+          <h3>All 16 tools</h3>
+          <p>The tool box from Paint, with Daub's own icons. Point at a tool to read the hint Daub shows in its status bar.</p>
+          <p class="hint" aria-live="polite"><span>Pencil</span>Draws a free-form line one pixel wide.</p>
+        </div>
+      </div>
+      <div class="feat feat-colors">
+        <h3>The 28-colour palette</h3>
+        <p>Left click a swatch for the primary colour and right click for the secondary, as in Paint. Double-click one in Daub to edit it. Try it here.</p>
+        <div class="colorbox">
+          <div class="cur" aria-hidden="true"><i class="p"></i><i class="s"></i></div>
+          <div class="pal" role="group" aria-label="Daub's 28 colours">
+            <button type="button" data-c="#000000" style="background:#000000" aria-label="Black"></button>
+            <button type="button" data-c="#808080" style="background:#808080" aria-label="Grey"></button>
+            <button type="button" data-c="#800000" style="background:#800000" aria-label="Maroon"></button>
+            <button type="button" data-c="#808000" style="background:#808000" aria-label="Olive"></button>
+            <button type="button" data-c="#008000" style="background:#008000" aria-label="Green"></button>
+            <button type="button" data-c="#008080" style="background:#008080" aria-label="Teal"></button>
+            <button type="button" data-c="#000080" style="background:#000080" aria-label="Navy"></button>
+            <button type="button" data-c="#800080" style="background:#800080" aria-label="Purple"></button>
+            <button type="button" data-c="#808040" style="background:#808040" aria-label="Dark yellow"></button>
+            <button type="button" data-c="#004040" style="background:#004040" aria-label="Dark teal"></button>
+            <button type="button" data-c="#0080ff" style="background:#0080ff" aria-label="Azure"></button>
+            <button type="button" data-c="#004080" style="background:#004080" aria-label="Dark blue"></button>
+            <button type="button" data-c="#8000ff" style="background:#8000ff" aria-label="Violet"></button>
+            <button type="button" data-c="#804000" style="background:#804000" aria-label="Brown"></button>
+            <button type="button" data-c="#ffffff" style="background:#ffffff" aria-label="White"></button>
+            <button type="button" data-c="#c0c0c0" style="background:#c0c0c0" aria-label="Silver"></button>
+            <button type="button" data-c="#ff0000" style="background:#ff0000" aria-label="Red"></button>
+            <button type="button" data-c="#ffff00" style="background:#ffff00" aria-label="Yellow"></button>
+            <button type="button" data-c="#00ff00" style="background:#00ff00" aria-label="Lime"></button>
+            <button type="button" data-c="#00ffff" style="background:#00ffff" aria-label="Cyan"></button>
+            <button type="button" data-c="#0000ff" style="background:#0000ff" aria-label="Blue"></button>
+            <button type="button" data-c="#ff00ff" style="background:#ff00ff" aria-label="Magenta"></button>
+            <button type="button" data-c="#ffff80" style="background:#ffff80" aria-label="Light yellow"></button>
+            <button type="button" data-c="#00ff80" style="background:#00ff80" aria-label="Spring green"></button>
+            <button type="button" data-c="#80ffff" style="background:#80ffff" aria-label="Light cyan"></button>
+            <button type="button" data-c="#8080ff" style="background:#8080ff" aria-label="Light blue"></button>
+            <button type="button" data-c="#ff0080" style="background:#ff0080" aria-label="Rose"></button>
+            <button type="button" data-c="#ff8040" style="background:#ff8040" aria-label="Orange"></button>
+          </div>
+        </div>
+        <p class="pal-note" aria-live="polite">Primary colour: #000000</p>
+      </div>
+      <div class="feat feat-small">
+        <h3>200 steps of undo</h3>
+        <p>Cmd+Z and Cmd+Y on a Mac, Ctrl+Z and Ctrl+Y on Linux and Windows.</p>
+      </div>
+      <div class="feat feat-small">
+        <h3>PNG, JPEG, BMP and GIF</h3>
+        <p>Drop a picture on the window to open it, reopen recent pictures from the File menu, and copy and paste pictures to and from other apps.</p>
+      </div>
+      <div class="feat feat-small">
+        <h3>Flood fill in 7.5 ms</h3>
+        <p>Filling a 3840x2160 picture takes 7.5 ms, or 19.1 ms with colour tolerance, on an Apple M4 Max.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" aria-labelledby="small-h" style="padding-top:0">
+  <div class="wrap sizes">
+    <div class="rv">
+      <h2 id="small-h">Small</h2>
+      <p style="margin-top:20px;font-size:1.16rem;color:var(--mist)">On a Mac or a Linux desktop the usual answer to "where is Paint" is JS Paint, a faithful remake that runs at jspaint.app or as a desktop app built on Electron. Daub is one native binary instead.</p>
+      <ul class="facts">
+        <li>The Linux binary is 10.1 MB and links only libc, libm and libgcc_s.</li>
+        <li>The macOS binary is 6.5 MB on Apple silicon.</li>
+        <li>No Electron: one binary, MIT licensed.</li>
+      </ul>
+    </div>
+    <div class="bars" role="img" aria-label="Download sizes. macOS: Daub 0.1.0 is a 3.3 MB zip, JS Paint 1.1.0 a 106.4 MB zip. Linux: Daub is a 4.6 MB tar.gz, JS Paint a 112.7 MB AppImage.">
+      <div class="bar-row">
+        <p class="bar-h">macOS download</p>
+        <div class="bar daub"><span>Daub 0.1.0</span><div class="bar-v"><i style="--v:.0293"></i><b>3.3 MB</b></div></div>
+        <div class="bar"><span>JS Paint 1.1.0</span><div class="bar-v"><i style="--v:.944"></i><b>106.4 MB</b></div></div>
+      </div>
+      <div class="bar-row">
+        <p class="bar-h">Linux download</p>
+        <div class="bar daub"><span>Daub 0.1.0</span><div class="bar-v"><i style="--v:.0408"></i><b>4.6 MB</b></div></div>
+        <div class="bar"><span>JS Paint 1.1.0</span><div class="bar-v"><i style="--v:1"></i><b>112.7 MB</b></div></div>
+      </div>
+      <p class="note">Daub's sizes are from its release build. JS Paint's are the asset sizes of its 1.1.0 release on GitHub, read on 23 December 2026. <a href="{{P}}vs-jspaint/" style="color:var(--swirl)">Daub and JS Paint side by side</a></p>
+    </div>
+  </div>
+</section>
+
+<section class="band" aria-labelledby="agent-h" style="padding-top:0">
+  <div class="wrap agent-grid">
+    <div class="rv">
+      <h2 id="agent-h">Let your agent draw</h2>
+      <p style="margin-top:20px;font-size:1.16rem;color:var(--mist)">Daub has an MCP server built in. Add it to your MCP client's config, and a Daub window opens where every stroke the agent makes plays out live, with an orange cursor labelled with the client's name.</p>
+<pre class="code"><code>{
+  <span class="k">"mcpServers"</span>: {
+    <span class="k">"daub"</span>: { <span class="k">"command"</span>: <span class="s">"daub"</span>, <span class="k">"args"</span>: [<span class="s">"--mcp"</span>] }
+  }
+}</code></pre>
+      <p class="note">Agents open and save files only inside <code>~/Pictures/Daub</code>, unless you start Daub with <code>--root DIR</code>.</p>
+      <div class="ctas"><a class="btn btn-ghost" href="{{P}}let-an-agent-draw/">How agents draw in Daub</a></div>
+    </div>
+    <div class="tools-wrap">
+      <ul class="tools-list" data-tools aria-label="Daub's 22 MCP tools, with how often Claude called each one in the Starry Night session">
+        <li data-n="1" data-o="1">new_canvas<b>1</b></li>
+        <li>set_color</li>
+        <li>set_tool</li>
+        <li>draw_line</li>
+        <li data-n="30" data-o="2">draw_polyline<b>30</b></li>
+        <li>draw_curve</li>
+        <li data-n="19" data-o="6">draw_rect<b>19</b></li>
+        <li data-n="28" data-o="4">draw_ellipse<b>28</b></li>
+        <li data-n="11" data-o="5">draw_polygon<b>11</b></li>
+        <li>fill</li>
+        <li>airbrush</li>
+        <li>erase</li>
+        <li>text</li>
+        <li>select</li>
+        <li>selection</li>
+        <li>image</li>
+        <li>undo</li>
+        <li>redo</li>
+        <li data-n="1" data-o="7">save<b>1</b></li>
+        <li>open</li>
+        <li data-n="3" data-o="3">get_canvas_png<b>3</b></li>
+        <li>get_state</li>
+      </ul>
+      {{AGENT}}
+      <p class="tools-note">The 22 tools. The counts are Claude's calls in the Starry Night session.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="download" aria-labelledby="dl-h" style="padding-top:0">
+  <div class="wrap">
+    <div class="band-head rv">
+      <h2 id="dl-h">Download Daub</h2>
+      <p>Version 0.1.0, MIT licensed. No account, no ads and no installer to click through.</p>
+    </div>
+    <div class="dl rv">
+      <a href="{{REL}}daub-macos-arm64.zip"><strong>macOS</strong><span>Apple silicon</span><small>daub-macos-arm64.zip, 3.3 MB</small></a>
+      <a href="{{REL}}daub-macos-x86_64.zip"><strong>macOS</strong><span>Intel</span><small>daub-macos-x86_64.zip, 3.8 MB</small></a>
+      <a href="{{REL}}daub-linux-x86_64.tar.gz"><strong>Linux</strong><span>x86-64</span><small>daub-linux-x86_64.tar.gz, 4.6 MB</small></a>
+      <a href="{{REL}}daub-windows-x86_64.zip"><strong>Windows</strong><span>x86-64</span><small>daub-windows-x86_64.zip, 3.4 MB</small></a>
+    </div>
+    <p class="note">On a Mac, unzip and move Daub.app to Applications. The app is not notarized, so if macOS refuses to open it, run this once:</p>
+    <div class="cmd"><code id="cmd-q">xattr -dr com.apple.quarantine /Applications/Daub.app</code><button type="button" data-copy="#cmd-q">Copy</button></div>
+    <p class="note">On Linux, download and start it in one line. <a href="{{P}}ms-paint-for-linux/" style="color:var(--swirl)">Add it to your app menu</a></p>
+    <div class="cmd"><code id="cmd-l">curl -L https://github.com/mikamika06/daub/releases/latest/download/daub-linux-x86_64.tar.gz | tar -xz &amp;&amp; ./daub</code><button type="button" data-copy="#cmd-l">Copy</button></div>
+    <p class="note">From source, with Rust 1.95 or newer: <code>cargo install --locked --git https://github.com/mikamika06/daub daub</code></p>
+  </div>
+</section>
+
+<section class="band" aria-labelledby="faq-h" style="padding-top:0">
+  <div class="wrap faq">
+    <h2 id="faq-h" class="rv" style="margin-bottom:24px">Questions</h2>
+    <details>
+      <summary>Is there MS Paint for Mac?</summary>
+      <div class="ans"><p>Microsoft makes Paint for Windows only. Daub is a free, open-source program that works like classic Paint and runs natively on Macs with Apple silicon or Intel chips, macOS 11 or newer.</p></div>
+    </details>
+    <details>
+      <summary>Is Daub free?</summary>
+      <div class="ans"><p>Yes. Daub is free and open source under the MIT licence, with no ads, no account and no paid tier. Download it for macOS, Linux or Windows from the latest release, or try it in your browser first.</p></div>
+    </details>
+    <details>
+      <summary>Can I try it without installing?</summary>
+      <div class="ans"><p>Yes. The same app runs in your browser at mikamika06.github.io/daub/paint/, with the same tools and palette. Save downloads a PNG. The desktop version adds the MCP server for AI agents and saving straight to your files.</p></div>
+    </details>
+    <details>
+      <summary>Which file formats does Daub open and save?</summary>
+      <div class="ans"><p>PNG, JPEG, BMP and GIF. You can also copy and paste pictures to and from other apps, drop a picture on the window to open it, and reopen recent pictures from the File menu.</p></div>
+    </details>
+  </div>
+</section>

@@ -2,7 +2,7 @@
 
 **MS Paint for Mac and Linux, and your AI agent can draw in it.** A 3.3 MB download, where the Mac app of JS Paint, the best-known Paint clone, is 106 MB. One binary, no Electron, MIT licensed.
 
-**[Try it in your browser](https://mikamika06.github.io/daub/)** · [macOS](https://github.com/mikamika06/daub/releases/latest/download/daub-macos-arm64.zip) · [Linux](https://github.com/mikamika06/daub/releases/latest/download/daub-linux-x86_64.tar.gz) · [Windows](https://github.com/mikamika06/daub/releases/latest/download/daub-windows-x86_64.zip)
+**[Try it in your browser](https://mikamika06.github.io/daub/paint/)** · [Website](https://mikamika06.github.io/daub/) · [macOS](https://github.com/mikamika06/daub/releases/latest/download/daub-macos-arm64.zip) · [Linux](https://github.com/mikamika06/daub/releases/latest/download/daub-linux-x86_64.tar.gz) · [Windows](https://github.com/mikamika06/daub/releases/latest/download/daub-windows-x86_64.zip)
 
 ![Claude paints The Starry Night in Daub through its MCP server](demo/starry-night.gif)
 

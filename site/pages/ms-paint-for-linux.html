@@ -1,0 +1,94 @@
+---
+{"path": "ms-paint-for-linux/", "crumb": "MS Paint for Linux", "title": "MS Paint for Linux: classic Paint for Ubuntu, Mint and more", "description": "Classic Paint for Linux in a 4.6 MB download: one binary that links only libc, runs on X11 and Wayland, and joins your app menu with three commands.", "preload": ["img/daub-linux-window.webp"]}
+---
+<section class="page-hero hero" aria-labelledby="h1">
+  <div class="glow" aria-hidden="true"><canvas width="16" height="10"></canvas></div>
+  <div class="wrap">
+    <div class="hero-copy">
+      <p class="crumbs"><a href="{{P}}">Daub</a> / MS Paint for Linux</p>
+      <h1 id="h1">MS Paint for Linux</h1>
+      <p class="lead">Daub is classic MS Paint for Linux. One curl line downloads a 4.6&nbsp;MB archive with a single binary that links only libc, libm and libgcc_s and loads X11 or Wayland and OpenGL at run time, so it runs on x86-64 desktops with a recent glibc. Three more lines put it in your app menu.</p>
+      <div class="ctas">
+        <a class="btn btn-moon" href="#install">Install on Linux</a>
+        <a class="btn btn-ghost" href="{{P}}paint/">Paint in your browser</a>
+      </div>
+    </div>
+    <div class="stage">
+      <figure class="win win-linux" data-replay="linux">
+        <div class="win-tilt"><div class="win-frame">
+          <img class="win-shot" src="{{P}}img/daub-linux-window.webp" width="724" height="528" fetchpriority="high" alt="Daub on Linux: the classic Paint tool box, colour box and status bar around The Starry Night that Claude painted through Daub's MCP server">
+          <canvas class="win-canvas" width="640" height="400" aria-hidden="true"></canvas>
+          <i class="win-tools" aria-hidden="true"></i>
+          <i class="win-status" aria-hidden="true"></i>
+          {{AGENT}}
+        </div></div>
+        <figcaption class="cap"><span>Daub on Linux, replaying Claude's Starry Night</span><b>call <span data-call>89</span> of 89</b><button type="button" data-again hidden>Paint it again</button></figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="install" aria-labelledby="install-h" style="padding-top:clamp(48px,8vh,96px)">
+  <div class="wrap prose">
+    <h2 id="install-h" class="rv">Install</h2>
+    <p>Download, unpack and start Daub in one line:</p>
+    <div class="cmd"><code id="cmd-l">curl -L https://github.com/mikamika06/daub/releases/latest/download/daub-linux-x86_64.tar.gz | tar -xz &amp;&amp; ./daub</code><button type="button" data-copy="#cmd-l">Copy</button></div>
+    <p style="margin-top:24px">To put it in your app menu as well, from the same folder:</p>
+<pre class="code" id="cmd-m"><code>install -Dm755 daub ~/.local/bin/daub
+install -Dm644 daub.desktop ~/.local/share/applications/daub.desktop
+install -Dm644 daub.png ~/.local/share/icons/hicolor/256x256/apps/daub.png</code></pre>
+    <p style="margin-top:24px">The release is built on Ubuntu 24.04 and needs glibc 2.39 or newer. Ubuntu 22.04 and Linux Mint 21 ship glibc 2.35, which is too old for this build; there you can build Daub from source with <code>cargo install --locked --git https://github.com/mikamika06/daub daub</code> (Rust 1.95 or newer).</p>
+  </div>
+</section>
+
+<section class="band" aria-labelledby="keys-h" style="padding-top:0">
+  <div class="wrap prose">
+    <h2 id="keys-h" class="rv">Keys</h2>
+    <p>Tool box on the left, colour box at the bottom, left click for the primary colour and right click for the secondary. The shortcuts use Ctrl.</p>
+    <ul class="keys">
+      <li>Undo <kbd>Ctrl Z</kbd></li>
+      <li>Redo <kbd>Ctrl Y</kbd></li>
+      <li>New <kbd>Ctrl N</kbd></li>
+      <li>Open <kbd>Ctrl O</kbd></li>
+      <li>Save <kbd>Ctrl S</kbd></li>
+      <li>Select all <kbd>Ctrl A</kbd></li>
+      <li>Copy, cut, paste <kbd>Ctrl C X V</kbd></li>
+      <li>Flip and rotate <kbd>Ctrl R</kbd></li>
+      <li>Stretch and skew <kbd>Ctrl W</kbd></li>
+      <li>Invert colours <kbd>Ctrl I</kbd></li>
+      <li>Attributes <kbd>Ctrl E</kbd></li>
+      <li>Pixel grid <kbd>Ctrl G</kbd></li>
+    </ul>
+  </div>
+</section>
+
+<section class="band" aria-labelledby="other-h" style="padding-top:0">
+  <div class="wrap prose">
+    <h2 id="other-h" class="rv">Other paint programs on Linux</h2>
+    <p>Pinta and KolourPaint are fuller image editors, each with a layout of its own. Daub keeps the classic Paint layout and tool set, ships as one small binary, and adds an MCP server so an AI agent can draw in the window. <a href="{{P}}let-an-agent-draw/">How agents draw in Daub</a></p>
+  </div>
+</section>
+
+<section class="band" aria-labelledby="faq-h" style="padding-top:0">
+  <div class="wrap faq">
+    <h2 id="faq-h" class="rv" style="margin-bottom:24px">Questions</h2>
+    <details>
+      <summary>Does Linux have an equivalent to MS Paint?</summary>
+      <div class="ans"><p>Yes, several. Daub follows classic Paint's layout and tools, with the tool box on the left and the colour box at the bottom, and is a 4.6 MB download. Pinta and KolourPaint are fuller image editors with layouts of their own.</p></div>
+    </details>
+    <details>
+      <summary>How do I install Daub on Ubuntu or Linux Mint?</summary>
+      <div class="ans"><p>Run curl -L https://github.com/mikamika06/daub/releases/latest/download/daub-linux-x86_64.tar.gz | tar -xz &amp;&amp; ./daub. To add it to the app menu, copy the binary, the .desktop file and the icon with the three install lines on this page. The release needs glibc 2.39 or newer, which Ubuntu 24.04 and Linux Mint 22 ship.</p></div>
+    </details>
+    <details>
+      <summary>Does Daub work on Wayland?</summary>
+      <div class="ans"><p>Yes. The binary loads X11 or Wayland and OpenGL at run time, which any desktop already has, and its clipboard support includes the Wayland clipboard for copying pictures to and from other apps.</p></div>
+    </details>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <div class="wrap prose">
+    <p>Also by the same author for Linux desktops: <a href="https://github.com/mikamika06/slipway">Slipway, a native GitHub Desktop for Linux</a>.</p>
+  </div>
+</section>

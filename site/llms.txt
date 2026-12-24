@@ -1,0 +1,30 @@
+# Daub
+
+> Daub is classic MS Paint for Mac and Linux: the tool box on the left, the colour box at the bottom, left click for one colour and right click for the other. It is one small native program, a 3.3 MB download on macOS (Apple silicon) and 4.6 MB on Linux, free and open source under the MIT licence. It has a built-in MCP server with 22 drawing tools, so an AI agent can draw in it while every stroke plays out live in the window. Claude Sonnet painted The Starry Night in it in 97 seconds with 89 drawing calls. Daub is not affiliated with Microsoft.
+
+## Docs
+
+- [Home](https://mikamika06.github.io/daub/): what Daub is, the Starry Night session, downloads
+- [MS Paint for Mac](https://mikamika06.github.io/daub/ms-paint-for-mac/): download for Apple silicon and Intel, keys on a Mac
+- [MS Paint for Linux](https://mikamika06.github.io/daub/ms-paint-for-linux/): one-line install, app menu, glibc 2.39 or newer
+- [Let an AI agent draw](https://mikamika06.github.io/daub/let-an-agent-draw/): MCP config, the 22 tools, the agent's folder, other modes
+- [Daub vs JS Paint](https://mikamika06.github.io/daub/vs-jspaint/): download sizes side by side
+- [Paint online](https://mikamika06.github.io/daub/paint/): the same app in the browser (no MCP there)
+- [README](https://github.com/mikamika06/daub/blob/main/README.md)
+- [DESIGN.md](https://github.com/mikamika06/daub/blob/main/DESIGN.md): how Daub is built and how each number was measured
+
+## Install
+
+- macOS Apple silicon: https://github.com/mikamika06/daub/releases/latest/download/daub-macos-arm64.zip
+- macOS Intel: https://github.com/mikamika06/daub/releases/latest/download/daub-macos-x86_64.zip
+- If macOS refuses to open it: `xattr -dr com.apple.quarantine /Applications/Daub.app`
+- Linux x86-64: `curl -L https://github.com/mikamika06/daub/releases/latest/download/daub-linux-x86_64.tar.gz | tar -xz && ./daub`
+- Windows x86-64: https://github.com/mikamika06/daub/releases/latest/download/daub-windows-x86_64.zip
+- From source (Rust 1.95+): `cargo install --locked --git https://github.com/mikamika06/daub daub`
+- MCP config: `{"mcpServers": {"daub": {"command": "daub", "args": ["--mcp"]}}}`; for the Mac app use `/Applications/Daub.app/Contents/MacOS/daub`
+
+## Optional
+
+- [Repository](https://github.com/mikamika06/daub)
+- [Releases](https://github.com/mikamika06/daub/releases)
+- [The 89 drawing calls](https://github.com/mikamika06/daub/blob/main/demo/starry-night.json)

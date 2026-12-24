@@ -1,0 +1,143 @@
+---
+{"path": "let-an-agent-draw/", "crumb": "Let an AI agent draw", "title": "Paint MCP server: let Claude or any AI agent draw in Daub", "description": "Daub's built-in MCP server gives Claude Code and other agents 22 drawing tools and shows every stroke live. Claude Sonnet painted The Starry Night in 97 s.", "og_title": "Let an AI agent draw in Paint", "og_description": "22 MCP drawing tools, every stroke live. Claude Sonnet painted The Starry Night in 97 seconds.", "preload": ["img/daub-mac-window.webp"]}
+---
+<section class="page-hero hero" aria-labelledby="h1">
+  <div class="glow" aria-hidden="true"><canvas width="16" height="10"></canvas></div>
+  <div class="wrap">
+    <div class="hero-copy">
+      <p class="crumbs"><a href="{{P}}">Daub</a> / Let an AI agent draw</p>
+      <h1 id="h1">Let an AI agent draw in Paint</h1>
+      <p class="lead">Daub has an MCP server built in. Add one line to your MCP client's config and your agent gets 22 tools: lines, curves, shapes, fill, airbrush, text, selections, undo, save, and a PNG of the canvas so it can check its work. A Daub window opens and every stroke plays out live with the agent's cursor.</p>
+      <div class="ctas">
+        <a class="btn btn-moon" href="#config">Add Daub to your agent</a>
+        <a class="btn btn-ghost" href="{{P}}#download">Download Daub</a>
+      </div>
+    </div>
+    <div class="stage">
+      <figure class="win win-mac" data-replay="mac" data-json="call-json">
+        <div class="win-tilt"><div class="win-frame">
+          <img class="win-shot" src="{{P}}img/daub-mac-window.webp" width="724" height="560" fetchpriority="high" alt="The Daub window on a Mac with The Starry Night, painted by Claude through Daub's MCP server; the status bar reads claude-code: drew an ellipse">
+          <canvas class="win-canvas" width="640" height="400" aria-hidden="true"></canvas>
+          <i class="win-tools" aria-hidden="true"></i>
+          <i class="win-status" aria-hidden="true"></i>
+          {{AGENT}}
+        </div></div>
+        <figcaption><p class="calls" id="call-json" aria-live="off"><b>89</b> {"tool": "draw_ellipse", "cx": 630, "cy": 350, "rx": 18, "ry": 16, "fill": "#1a4636", "style": "fill"}</p></figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="config" aria-labelledby="config-h" style="padding-top:clamp(48px,8vh,96px)">
+  <div class="wrap agent-grid">
+    <div class="prose">
+      <h2 id="config-h" class="rv">One line of config</h2>
+      <p>Add Daub to your MCP client's config, for example Claude Code's or Claude Desktop's:</p>
+<pre class="code"><code>{
+  <span class="k">"mcpServers"</span>: {
+    <span class="k">"daub"</span>: { <span class="k">"command"</span>: <span class="s">"daub"</span>, <span class="k">"args"</span>: [<span class="s">"--mcp"</span>] }
+  }
+}</code></pre>
+      <p style="margin-top:22px">If you installed Daub.app on a Mac, use the full path as the command:</p>
+      <div class="cmd"><code id="cmd-app">/Applications/Daub.app/Contents/MacOS/daub</code><button type="button" data-copy="#cmd-app">Copy</button></div>
+      <p style="margin-top:22px">Help &gt; Let an Agent Draw shows the exact config for your copy. The window that opens shows each stroke as the agent makes it, with an orange cursor labelled with the client's name.</p>
+    </div>
+    <div class="tools-wrap">
+      <h2 class="rv" style="font-size:1.6rem;margin-bottom:22px">The 22 tools</h2>
+      <ul class="tools-list" data-tools aria-label="Daub's 22 MCP tools, with how often Claude called each one in the Starry Night session">
+        <li data-n="1" data-o="1">new_canvas<b>1</b></li>
+        <li>set_color</li>
+        <li>set_tool</li>
+        <li>draw_line</li>
+        <li data-n="30" data-o="2">draw_polyline<b>30</b></li>
+        <li>draw_curve</li>
+        <li data-n="19" data-o="6">draw_rect<b>19</b></li>
+        <li data-n="28" data-o="4">draw_ellipse<b>28</b></li>
+        <li data-n="11" data-o="5">draw_polygon<b>11</b></li>
+        <li>fill</li>
+        <li>airbrush</li>
+        <li>erase</li>
+        <li>text</li>
+        <li>select</li>
+        <li>selection</li>
+        <li>image</li>
+        <li>undo</li>
+        <li>redo</li>
+        <li data-n="1" data-o="7">save<b>1</b></li>
+        <li>open</li>
+        <li data-n="3" data-o="3">get_canvas_png<b>3</b></li>
+        <li>get_state</li>
+      </ul>
+      {{AGENT}}
+      <p class="tools-note"><code>get_canvas_png</code> can crop, zoom and add a pixel grid, so the model can check its work. The counts are Claude's calls in the Starry Night session.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band" aria-labelledby="folder-h" style="padding-top:0">
+  <div class="wrap prose">
+    <h2 id="folder-h" class="rv">The agent's folder</h2>
+    <p>Agents open and save files only inside one folder, <code>~/Pictures/Daub</code>, unless you start Daub with <code>--root DIR</code>. A plain name such as <code>cat.png</code> lands there, and a path that leaves the folder, with <code>..</code> or through a symbolic link, is refused.</p>
+  </div>
+</section>
+
+<section class="band" aria-labelledby="modes-h" style="padding-top:0">
+  <div class="wrap prose">
+    <h2 id="modes-h" class="rv">Other ways in</h2>
+    <table class="cmp modes">
+      <thead><tr><th scope="col">Command</th><th scope="col">What it does</th></tr></thead>
+      <tbody>
+        <tr><td><code>daub --mcp --headless</code></td><td>MCP server with no window</td></tr>
+        <tr><td><code>daub --listen</code></td><td>a normal window that also accepts agents on a local socket (macOS and Linux)</td></tr>
+        <tr><td><code>daub --connect</code></td><td>MCP on stdio, forwarded to a window started with <code>--listen</code></td></tr>
+        <tr><td><code>daub --mcp --root ~/art</code></td><td>lets the agent open and save only in <code>~/art</code></td></tr>
+        <tr><td><code>daub script scene.json</code></td><td>replays a list of actions in the window; <code>--headless --out pic.png</code> to render without one</td></tr>
+        <tr><td><code>daub script scene.json --record demo.mp4</code></td><td>records the window to MP4 (needs <code>ffmpeg</code>)</td></tr>
+      </tbody>
+    </table>
+    <p style="margin-top:22px">A script is a JSON list of the same actions the MCP tools take, for example <code>[{"tool": "draw_ellipse", "cx": 100, "cy": 80, "rx": 40, "fill": "yellow"}]</code>.</p>
+  </div>
+</section>
+
+<section class="band" aria-labelledby="session-h" style="padding-top:0">
+  <div class="wrap prose">
+    <h2 id="session-h" class="rv">The Starry Night session</h2>
+    <p>Claude Sonnet was given one prompt, to paint Van Gogh's The Starry Night "the way a gifted kid would in Windows 98 MS Paint", with the composition described in a few lines, and Daub's MCP server running as <code>daub --mcp --headless --canvas 640x400</code>. Nothing else.</p>
+    <p>It made 93 calls in 97 seconds: 89 drawing calls, three <code>get_canvas_png</code> calls to look at its work, and a <code>save</code>. After the second look it wrote:</p>
+    <blockquote style="margin:22px 0 0;padding-left:18px;border-left:2px solid var(--moon);color:var(--paper)"><p>Two things need fixing. The crescent is too faint against its halo, and there are only nine stars. The green squiggle at the bottom right also looks stray, so I'll turn it into bushes.</p></blockquote>
+    <p style="margin-top:22px">The 89 drawing calls are in <a href="{{REPO}}/blob/main/demo/starry-night.json">demo/starry-night.json</a>, unchanged and in order. The window at the top of this page replays them three times faster, and <code>daub script demo/starry-night.json</code> plays them back in Daub. <a href="{{P}}#story-h">Follow the session call by call</a></p>
+  </div>
+</section>
+
+<section class="band" aria-labelledby="faq-h" style="padding-top:0">
+  <div class="wrap faq">
+    <h2 id="faq-h" class="rv" style="margin-bottom:24px">Questions</h2>
+    <details>
+      <summary>Can Claude draw in MS Paint?</summary>
+      <div class="ans"><p>Claude can draw in Daub, a free copy of classic Paint with an MCP server built in. With one config line it gets 22 drawing tools; in the demo Claude Sonnet painted The Starry Night in 97 seconds with 89 drawing calls.</p></div>
+    </details>
+    <details>
+      <summary>Can the agent read or overwrite my files?</summary>
+      <div class="ans"><p>Only inside one folder: ~/Pictures/Daub, unless you start Daub with --root DIR. A path that leaves the folder, with .. or through a symbolic link, is refused, so the agent cannot read or overwrite anything else.</p></div>
+    </details>
+    <details>
+      <summary>Does it work without a window?</summary>
+      <div class="ans"><p>Yes. daub --mcp --headless runs the MCP server with no window, for servers and CI, and daub script scene.json --headless --out pic.png renders a list of drawing actions straight to a PNG file.</p></div>
+    </details>
+    <details>
+      <summary>Can an agent draw in the browser version?</summary>
+      <div class="ans"><p>No. The MCP server is part of the desktop app. The browser version at mikamika06.github.io/daub/paint/ is for drawing by hand.</p></div>
+    </details>
+  </div>
+</section>
+
+<section class="band" aria-labelledby="more-h" style="padding-top:0">
+  <div class="wrap">
+    <h2 id="more-h" class="rv">More apps your agent can work in</h2>
+    <div class="more">
+      <a href="https://mikamika06.github.io/affiche/"><strong>Affiche</strong><span>Canva for AI agents: posters and social posts</span></a>
+      <a href="https://mikamika06.github.io/underpaint/"><strong>Underpaint</strong><span>Figma for AI agents</span></a>
+      <a href="https://mikamika06.github.io/awesome-app-mcp/"><strong>awesome-app-mcp</strong><span>A list of MCP servers that drive real apps, Krita and GIMP among them</span></a>
+    </div>
+  </div>
+</section>

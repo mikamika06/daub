@@ -48,7 +48,8 @@ The repository is a Cargo workspace with two crates.
 | `web/index.html` | the page that hosts the browser build |
 | `.github/workflows/ci.yml` | build and test on every push |
 | `.github/workflows/release.yml` | the downloads for a `v*` tag |
-| `.github/workflows/pages.yml` | puts the browser build on GitHub Pages |
+| `site/`, `scripts/build-site.py` | the website and the script that builds it |
+| `.github/workflows/pages.yml` | puts the website and the browser build on GitHub Pages |
 
 ## GUI choice: egui through eframe, with the glow (OpenGL) renderer
 
@@ -390,8 +391,9 @@ and the same glow renderer (WebGL). `scripts/build-web.sh` builds it with the
 `web` cargo profile (release with `opt-level = "z"`; the native release profile
 is unchanged), runs `wasm-bindgen --target web` and then `wasm-opt -Oz`, and
 writes `web/pkg/`. `web/index.html` is one header line and a canvas. Serve
-`web/` with any static file server. `.github/workflows/pages.yml` deploys it to
-GitHub Pages on a push to `main`.
+`web/` with any static file server. On GitHub Pages the app lives at
+`/daub/paint/`, inside the website described below, and `web/pkg/` is served
+at `/daub/pkg/` as before.
 
 ### What is gated
 
@@ -445,6 +447,33 @@ canvas scrolls, so only the left part of the picture is visible at once.
 Chromium's device emulation reports the wrong backing size for a scaled canvas,
 so use `--force-device-scale-factor` for phone screenshots. Real phones,
 Firefox, Safari, drag and drop and Paste From have not been tried.
+
+## Website
+
+`site/` holds the website at https://mikamika06.github.io/daub/ and
+`scripts/build-site.py` builds it into `_site/`. Pages are HTML bodies with a
+JSON header (`site/pages/`); the script wraps them in the shared head, header
+and footer, inlines `site/static/assets/daub.css`, writes the JSON-LD (the FAQ
+block is read from the page's own questions), `sitemap.xml` with dates from
+git, the IndexNow key file and `404.html`, copies `web/pkg/` to `/daub/pkg/`
+and `demo/starry-night.json` to `/daub/assets/`, and fails if any page or
+script points at a file that is not in the output. `pages.yml` runs
+`scripts/build-web.sh`, then `build-site.py --require-pkg`, deploys `_site/`
+and tells IndexNow about the pages in the sitemap.
+
+The windows on the site replay `demo/starry-night.json` in the browser.
+`site/static/assets/raster.js` is a port of the parts of `raster.rs` and
+`actions.rs` the session uses (round brush lines, rectangles, ellipses,
+even-odd polygons, the growing previews and the 1500 px/s timing), so the
+painting is drawn pixel for pixel as Daub draws it: the final 640x400 frame was
+compared with `daub script demo/starry-night.json --headless --out` and with a
+window capture, with no pixel different. The window around the canvas is a real
+capture: `daub-mac-window.webp` and `daub-mac-states.png` come from Daub on
+macOS driven over MCP by a client named `claude-code`, at two pixels per point,
+and `daub-linux-*` from the Linux recording behind the README GIF. The states
+images hold the tool box and the status bar text for each tool the session
+uses; the replay swaps them as the real window does (the tool when a call
+starts, the status text when it ends).
 
 ## Releases
 
