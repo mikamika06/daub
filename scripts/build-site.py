@@ -152,6 +152,7 @@ def head(meta, css, ld):
 <meta name="twitter:image:alt" content="{esc(OG_ALT)}">
 <script>document.documentElement.classList.add("js")</script>
 {scripts}<style>{css}</style>
+<script data-goatcounter="https://mikamika06.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </head>
 """
 
